@@ -20,12 +20,19 @@ Problem kinds (KINDS):
     unknown   key not in the schema
     local     not in the schema but under the top-level "local:" (facility-specific; allowed)
     required  required item (option = required) missing; inside an array, checked per element
-    type      wrong type (double/long/integer = number, date = date string, keyword/text = string)
+    type      wrong type (double/long/integer = number, date = date string that exists, keyword/text = string)
     enum      value not in the enum list
     array     array shape mismatch (schema says array but value is not a list, or the reverse)
+    duplicate the same key twice in one YAML mapping (YAML keeps only the last one; check_files only)
+
+YAML is read the way VS Code's YAML extension reads it (YAML 1.2 core schema), so the command line and
+the editor agree:  create_time: 2023-02-03 -> the string "2023-02-03";  yes / no / on / off -> strings;
+0123 -> 123 (not octal 83);  1:30 -> the string "1:30" (not 90). PyYAML's safe_load (YAML 1.1) differs.
 
 Command line:
     python -m elabftw_toolkit.benten_schema check <folder or metadata.all.yml> [--schema x.json] [--json out.json] [--xlsx out.xlsx]
+                                                  [--lines]  (one line per problem: file:line:col: error: message [kind])
+    python -m elabftw_toolkit.benten_schema lint [schema.json|.xlsx]   (look over the schema itself)
     python -m elabftw_toolkit.benten_schema export-json <metadata_schema-*.xlsx> -o benten_schema.json
     python -m elabftw_toolkit.benten_schema export-xlsx [schema.json] -o schema.xlsx     (default: the bundled schema)
     python -m elabftw_toolkit.benten_schema export-jsonschema [schema.json|.xlsx] -o x.schema.json [--loose]  (for VS Code)
@@ -45,7 +52,7 @@ from typing import Any
 __all__ = [
     "DEFAULT_JSON", "KINDS", "load_schema", "load_xlsx", "write_xlsx_schema", "key_to_path", "validate",
     "flatten_at", "unflatten_at", "path_of", "find_files", "check_files", "summarize", "write_report_xlsx",
-    "to_json_schema",
+    "to_json_schema", "load_yaml", "lint", "DATE_RE",
 ]
 
 DEFAULT_JSON = Path(__file__).resolve().parent / "data" / "benten_schema.json"
@@ -54,13 +61,18 @@ LOCAL_ROOTS = {"local"}
 NUMBER_TYPES = {"double", "float"}
 INT_TYPES = {"long", "integer", "int"}
 STR_TYPES = {"keyword", "text", "string"}
-DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}([ T]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?(Z|[+-]\d{2}:?\d{2})?$")
+# 2026-12-02 / 2026-12-02 10:30 / 2026-12-02T10:30:00 / 2026-12-02 10:30:00.5 / ...+09:00 / ...Z
+DATE_PATTERN = (r"^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])"
+                r"([ T]([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?(Z|[+-]([01]\d|2[0-3]):?[0-5]\d)?)?$")
+DATE_RE = re.compile(DATE_PATTERN)
+KNOWN_TYPES = {"double", "float", "long", "integer", "int", "keyword", "text", "string", "date", "array"}
 # Obvious mistakes in the Excel schema: the JSON keeps them as in Excel, load_schema fixes them
 SCHEMA_FIXES = {"instrument.xafs.I2.element[].amp_gain": {"type": "double"}}
 # Required items that the original BENTEN tools filled in when missing
 DEFAULTS = {"data_info.data_origin": "experiment"}
 KINDS = {"unknown": "スキーマに無いキー", "local": "local（許す）", "required": "必須の欠け",
-         "type": "型の違い", "enum": "列挙に無い値", "array": "配列の形"}
+         "type": "型の違い", "enum": "列挙に無い値", "array": "配列の形", "duplicate": "重なったキー"}
+JSON_SCHEMA_DIALECT = "https://json-schema.org/draft/2020-12/schema"
 
 
 # ---------------------------------------------------------------- schema
@@ -201,7 +213,13 @@ def _describe(it: dict | None) -> dict:
     if ja or en:                                  # editors show the title as the heading of the hover
         d["title"] = ja or en
     kind = " · ".join(x for x in (it.get("option") or "optional", it.get("type")) if x)
-    d["description"] = f"{en} ({kind})" if ja and en else f"({kind})"
+    lines = [en] if ja and en else []
+    lines.append(f"{it.get('key', '')} ({kind})".strip())
+    if it.get("misc"):
+        lines.append(f"Misc: {it['misc']}")
+    if it.get("enum"):
+        lines.append("Enum: " + ", ".join(it["enum"]))
+    d["description"] = "\n".join(lines)
     if it.get("example"):
         d["examples"] = [it["example"]]
     return d
@@ -268,7 +286,10 @@ def _render(node: _Node, strict: bool, top: bool = False) -> dict:
 
 
 def to_json_schema(schema: dict, *, strict: bool = True, title: str | None = None) -> dict:
-    """Convert a schema (load_schema) to a JSON Schema (draft-07) for editors such as VS Code's YAML extension.
+    """Convert a schema (load_schema) to a JSON Schema (Draft 2020-12) for editors such as VS Code's YAML extension.
+
+    Only keywords that mean the same in Draft 7 and 2020-12 are used (type, properties, required,
+    additionalProperties, items, enum, pattern, anyOf, examples), so editors that only know Draft 7 read it too.
 
     strict=True : check types, report keys that are not in the schema (except under local:), empty values
                   only for optional items.
@@ -276,7 +297,7 @@ def to_json_schema(schema: dict, *, strict: bool = True, title: str | None = Non
     Required items inside arrays apply to each element. BENTEN's data_origin rule (DEFAULTS) is kept.
     """
     out = _render(_tree(schema["items"]), strict, top=True)
-    return {"$schema": "http://json-schema.org/draft-07/schema#",
+    return {"$schema": JSON_SCHEMA_DIALECT,
             "title": title or f"Metadata schema ({schema.get('source') or 'custom'}{'' if strict else ', loose'})",
             **out}
 
@@ -301,6 +322,41 @@ def load_schema(src: str | Path | None = None, *, raw: bool = False) -> dict:
                 schema["fixes"].append(f"{it['key']}: " + ", ".join(f"{k} {it.get(k)} → {v}" for k, v in fix.items()))
                 it.update(fix)
     return schema
+
+
+def _example_fits(t: str, v: str) -> bool:
+    if t in NUMBER_TYPES:
+        return re.fullmatch(r"[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?", v) is not None
+    if t in INT_TYPES:
+        return re.fullmatch(r"[-+]?\d+", v) is not None
+    if t == "date":
+        return _type_problem("date", v) is None
+    return True
+
+
+def lint(schema: dict) -> list[str]:
+    """Look over the schema itself (e.g. an Excel you changed): duplicate Key names, unknown data
+    types, options other than required / optional / automatic, examples that do not fit the type or
+    the enum, and keys placed under a key that is a plain value (not a dict or an array)."""
+    items = schema["items"]
+    out = [f"{k}: Key name が重なっている（最初の行だけを使う）" for k in schema.get("duplicates", [])]
+    for path, it in items.items():
+        where = f"{it.get('category', '')}: {it.get('key', path)}"
+        t, opt = it.get("type", ""), it.get("option", "")
+        if t not in KNOWN_TYPES:
+            out.append(f"{where}: Data type {t!r} を知らない（{', '.join(sorted(KNOWN_TYPES))}）")
+        if opt not in ("required", "optional", "automatic", ""):
+            out.append(f"{where}: Option {opt!r} を知らない（required / optional / automatic）")
+        ex = str(it.get("example") or "").strip()
+        if ex and t in KNOWN_TYPES and not _example_fits(t, ex):
+            out.append(f"{where}: 例 {ex!r} が Data type {t} に合わない")
+        if ex and it.get("enum") and ex not in it["enum"]:
+            out.append(f"{where}: 例 {ex!r} が Enum（{', '.join(it['enum'])}）に無い")
+        parent = path.rsplit(".", 1)[0] if "." in path else ""
+        pit = items.get(parent[:-2] if parent.endswith("[]") else parent)
+        if parent and pit and pit.get("type") not in ("array", "") and not parent.endswith("[]"):
+            out.append(f"{where}: 親の {pit.get('key')} は {pit.get('type')}（辞書でも配列でもない）なのに、下にキーがある")
+    return out
 
 
 def _arrays_with_children(items: dict) -> set[str]:
@@ -370,17 +426,107 @@ def path_of(at_key: str) -> str:
     return out
 
 
-def _walk(obj: Any, path: str = ""):
-    """Yield (path, value). Dicts go down; a list yields itself and then its elements (path[])."""
+def _walk(obj: Any, path: str = "", loc: tuple = ()):
+    """Yield (path, value, loc). Dicts go down; a list yields itself and then its elements (path[]).
+    loc is the concrete place (keys and list indexes), used to find the line in the YAML file."""
     if isinstance(obj, dict):
         for k, v in obj.items():
-            yield from _walk(v, f"{path}.{k}" if path else str(k))
+            yield from _walk(v, f"{path}.{k}" if path else str(k), (*loc, k))
     elif isinstance(obj, list):
-        yield path, obj
-        for v in obj:
-            yield from _walk(v, path + "[]")
+        yield path, obj, loc
+        for i, v in enumerate(obj):
+            yield from _walk(v, path + "[]", (*loc, i))
     else:
-        yield path, obj
+        yield path, obj, loc
+
+
+def _loc_prefix(loc: tuple, path: str) -> tuple:
+    """The part of loc that corresponds to path (one key per segment, one index per [])."""
+    return tuple(loc[:path.count(".") + 1 + path.count("[]")])
+
+
+def _line_of(lines: dict, loc) -> int | None:
+    loc = tuple(loc)
+    while loc and loc not in lines:
+        loc = loc[:-1]
+    return lines.get(loc)
+
+
+# ---------------------------------------------------------------- YAML (1.2 core schema, like VS Code)
+def _yaml12_loader():
+    """A SafeLoader with the YAML 1.2 core schema scalars, as VS Code's YAML extension reads them."""
+    import yaml
+
+    class Yaml12Loader(yaml.SafeLoader):
+        pass
+
+    drop = ("tag:yaml.org,2002:bool", "tag:yaml.org,2002:int", "tag:yaml.org,2002:float",
+            "tag:yaml.org,2002:timestamp")
+    Yaml12Loader.yaml_implicit_resolvers = {
+        ch: [(tag, rx) for tag, rx in rs if tag not in drop]
+        for ch, rs in yaml.SafeLoader.yaml_implicit_resolvers.items()}
+    Yaml12Loader.add_implicit_resolver(
+        "tag:yaml.org,2002:bool", re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$"), list("tTfF"))
+    Yaml12Loader.add_implicit_resolver(
+        "tag:yaml.org,2002:int", re.compile(r"^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)$"), list("-+0123456789"))
+    Yaml12Loader.add_implicit_resolver(
+        "tag:yaml.org,2002:float",
+        re.compile(r"^(?:[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?"
+                   r"|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$"),
+        list("-+0123456789."))
+
+    def as_int(loader, node):
+        v = loader.construct_scalar(node)
+        return int(v[2:], 8) if v.startswith("0o") else int(v[2:], 16) if v.startswith("0x") else int(v, 10)
+
+    def as_float(loader, node):
+        v = loader.construct_scalar(node).lower()
+        if v.endswith(".inf"):
+            return float("-inf") if v.startswith("-") else float("inf")
+        return float("nan") if v == ".nan" else float(v)
+
+    Yaml12Loader.add_constructor("tag:yaml.org,2002:bool", lambda ld, n: ld.construct_scalar(n).lower() == "true")
+    Yaml12Loader.add_constructor("tag:yaml.org,2002:int", as_int)
+    Yaml12Loader.add_constructor("tag:yaml.org,2002:float", as_float)
+    return Yaml12Loader
+
+
+_YAML12 = None
+
+
+def load_yaml(text: str) -> tuple[Any, dict, list]:
+    """Read YAML the way VS Code's YAML extension does (YAML 1.2 core schema). Needs PyYAML.
+
+    Returns (data, lines, duplicates): lines maps a place (tuple of keys and list indexes) to its
+    line number (1-based); duplicates is [(place, line)] for keys that appear twice in one mapping.
+    """
+    import yaml
+
+    global _YAML12
+    _YAML12 = _YAML12 or _yaml12_loader()
+    lines: dict = {}
+    dups: list = []
+
+    def walk(node, loc=()):
+        lines.setdefault(loc, node.start_mark.line + 1)
+        if isinstance(node, yaml.MappingNode):
+            seen = set()
+            for k, v in node.value:
+                key = k.value
+                if key in seen:
+                    dups.append(((*loc, key), k.start_mark.line + 1))
+                    continue
+                seen.add(key)
+                lines[(*loc, key)] = k.start_mark.line + 1
+                walk(v, (*loc, key))
+        elif isinstance(node, yaml.SequenceNode):
+            for i, v in enumerate(node.value):
+                walk(v, (*loc, i))
+
+    node = yaml.compose(text, Loader=_YAML12)
+    if node is not None:
+        walk(node)
+    return yaml.load(text, Loader=_YAML12), lines, dups
 
 
 # ---------------------------------------------------------------- validate
@@ -397,48 +543,60 @@ def _type_problem(t: str, v: Any) -> str | None:
         if isinstance(v, (dt.date, dt.datetime)):
             return None
         if not isinstance(v, str) or not DATE_RE.match(v.strip()):
-            return "日付の形でない"
+            return "日付の形でない（2026-12-02 / 2026-12-02 10:30:00 など）"
+        y, mo, d = (int(x) for x in v.strip()[:10].split("-"))
+        try:
+            dt.date(y, mo, d)
+        except ValueError:
+            return "存在しない日付"
     elif t in STR_TYPES:
         if not isinstance(v, str):
             return "文字列でない（数値など）"
     return None
 
 
-def _values_at(md: dict, path: str) -> list[Any]:
-    """All values at a path (with []). Missing dict levels give None; a missing or empty array
+def _values_at(md: dict, path: str) -> list[tuple[tuple, Any]]:
+    """All (loc, value) at a path (with []). Missing dict levels give None; a missing or empty array
     gives nothing, so required items inside an absent optional array are not reported."""
-    cur: list[Any] = [md]
+    cur: list[tuple[tuple, Any]] = [((), md)]
     for part in path.split("."):
         arr = part.endswith("[]")
         name = part[:-2] if arr else part
-        nxt: list[Any] = []
-        for c in cur:
+        nxt: list[tuple[tuple, Any]] = []
+        for loc, c in cur:
             v = c.get(name) if isinstance(c, dict) else None
             if arr:
                 if isinstance(v, list):
-                    nxt.extend(v)
+                    nxt.extend(((*loc, name, i), e) for i, e in enumerate(v))
             else:
-                nxt.append(v)
+                nxt.append(((*loc, name), v))
         cur = nxt
     return cur
 
 
-def validate(md: dict, schema: dict) -> list[dict]:
-    """Return the problems as [{kind, path, key, value, detail}] (kind is a key of KINDS)."""
+def validate(md: dict, schema: dict, lines: dict | None = None) -> list[dict]:
+    """Return the problems as [{kind, path, key, value, detail, loc}] (kind is a key of KINDS).
+
+    loc is the concrete place (keys and list indexes). With lines (from load_yaml), each problem
+    also gets "line": the line of loc in the YAML file (or of the nearest parent that is there).
+    """
     items = schema["items"]
     with_children = schema.get("_array_with_children") or _arrays_with_children(items)
     probs: list[dict] = []
 
-    def add(kind, path, value=None, detail=""):
-        probs.append({"kind": kind, "path": path, "key": items.get(path, {}).get("key", ""),
-                      "value": value, "detail": detail})
+    def add(kind, path, value=None, detail="", loc=()):
+        p = {"kind": kind, "path": path, "key": items.get(path, {}).get("key", ""),
+             "value": value, "detail": detail, "loc": list(loc)}
+        if lines is not None:
+            p["line"] = _line_of(lines, loc)
+        probs.append(p)
 
     if not isinstance(md, dict):
         return [{"kind": "array", "path": "", "key": "", "value": type(md).__name__, "detail": "トップが辞書でない"}]
 
     free: set[str] = set()       # arrays without element definitions (contents not checked)
     reported: set[str] = set()   # paths already reported (their children are skipped)
-    for path, v in _walk(md):
+    for path, v, loc in _walk(md):
         if not path or any(path.startswith(f + "[]") for f in free):
             continue
         if any(path == r or path.startswith(r + ".") or path.startswith(r + "[]") for r in reported):
@@ -453,15 +611,16 @@ def validate(md: dict, schema: dict) -> list[dict]:
                 reported.add(parent)
                 t = items[parent]["type"]
                 if t == "array":
-                    add("array", parent, None, "スキーマは配列なのに辞書")
+                    add("array", parent, None, "スキーマは配列なのに辞書", _loc_prefix(loc, parent))
                 else:
-                    add("type", parent, None, f"{t}: 文字列などでなく入れ子（辞書）")
+                    add("type", parent, None, f"{t}: 文字列などでなく入れ子（辞書）", _loc_prefix(loc, parent))
                 continue
             root = path.split(".", 1)[0].split("[", 1)[0]
             if root in LOCAL_ROOTS:
                 top = ".".join(path.split(".")[:2]).split("[", 1)[0]
                 reported.add(top)
-                add("local", top, None if top != path or isinstance(v, (dict, list)) else v)
+                add("local", top, None if top != path or isinstance(v, (dict, list)) else v,
+                    loc=_loc_prefix(loc, top))
                 continue
             # Report at the highest key that the schema does not know
             top = path
@@ -473,30 +632,33 @@ def validate(md: dict, schema: dict) -> list[dict]:
             if top != path and any(p.startswith(path + "[]") for p in items):
                 continue
             reported.add(top)
-            add("unknown", top, None if top != path or isinstance(v, (dict, list)) else v)
+            add("unknown", top, None if top != path or isinstance(v, (dict, list)) else v,
+                loc=_loc_prefix(loc, top))
             continue
         t = it["type"]
         if isinstance(v, list):
             if t != "array":
-                add("array", path, f"list({len(v)})", f"スキーマは {t} なのに配列")
+                add("array", path, f"list({len(v)})", f"スキーマは {t} なのに配列", loc)
                 reported.add(path)
             elif path not in with_children:
                 free.add(path)
             continue
         if t == "array":
             if v is not None:
-                add("array", path, v, "スキーマは配列なのに配列でない")
+                add("array", path, v, "スキーマは配列なのに配列でない", loc)
             continue
         why = _type_problem(t, v)
         if why:
-            add("type", path, v, f"{t}: {why}")
+            add("type", path, v, f"{t}: {why}", loc)
         if it.get("enum") and v not in (None, "") and str(v) not in it["enum"]:
-            add("enum", path, v, "列挙: " + ", ".join(it["enum"]))
+            add("enum", path, v, "列挙: " + ", ".join(it["enum"]), loc)
     for path, it in items.items():
         if it.get("option") != "required" or path in DEFAULTS:
             continue
-        if any(v in (None, "", [], {}) for v in _values_at(md, path)):
-            add("required", path, None, it.get("description_ja") or "")
+        for loc, v in _values_at(md, path):
+            if v in (None, "", [], {}):
+                add("required", path, None, it.get("description_ja") or "", loc)
+                break
     return probs
 
 
@@ -507,18 +669,27 @@ def find_files(target: str | Path) -> list[Path]:
 
 
 def check_files(files: Iterable[str | Path], schema: dict) -> list[dict]:
-    """validate() each metadata.all.yml (needs PyYAML). Each problem gets "file"; unreadable files give kind "read"."""
-    import yaml
+    """validate() each metadata.all.yml (needs PyYAML). YAML is read as VS Code reads it (load_yaml).
 
+    Each problem gets "file" and "line". A key that appears twice in one mapping gives kind
+    "duplicate"; an unreadable file gives kind "read".
+    """
     out = []
     for f in map(Path, files):
         try:
-            md = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+            md, lines, dups = load_yaml(f.read_text(encoding="utf-8-sig"))
         except Exception as ex:  # noqa: BLE001
-            out.append({"kind": "read", "path": "", "key": "", "value": None,
-                        "detail": f"読めない: {ex}"[:300], "file": str(f)})
+            mark = getattr(ex, "problem_mark", None)
+            out.append({"kind": "read", "path": "", "key": "", "value": None, "loc": [],
+                        "detail": f"読めない: {ex}"[:300], "file": str(f),
+                        "line": mark.line + 1 if mark else None})
             continue
-        for p in validate(md, schema):
+        for loc, line in dups:
+            path = ".".join(str(x) for x in loc if not isinstance(x, int))
+            out.append({"kind": "duplicate", "path": path, "key": "", "value": None, "loc": list(loc),
+                        "detail": f"キー {loc[-1]!r} が重なっている（後のほうだけが読まれる）",
+                        "file": str(f), "line": line})
+        for p in validate(md or {}, schema, lines):
             p["file"] = str(f)
             out.append(p)
     return out
@@ -636,6 +807,10 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--examples", type=int, default=3, help="example files per kind")
     c.add_argument("--json", help="write the summary to this JSON file")
     c.add_argument("--xlsx", help="write the results to this Excel file (needs openpyxl)")
+    c.add_argument("--lines", action="store_true",
+                   help="one line per problem: file:line:col: error|info: message [kind] (for VS Code tasks)")
+    lt = sub.add_parser("lint", help="look over the schema itself (types, options, examples, nesting)")
+    lt.add_argument("schema", nargs="?", help="schema .json or .xlsx (default: bundled benten_schema.json)")
     e = sub.add_parser("export-json", help="convert the Excel schema to JSON")
     e.add_argument("xlsx")
     e.add_argument("-o", "--out", required=True)
@@ -648,6 +823,13 @@ def main(argv: list[str] | None = None) -> int:
     j.add_argument("--loose", action="store_true", help="do not tell numbers and strings apart, allow unknown keys")
     a = ap.parse_args(argv)
 
+    if a.cmd == "lint":
+        s = load_schema(a.schema, raw=True)
+        found = lint(s)
+        for m in found:
+            print(m)
+        print(f"{s.get('source', '')}: {len(s['items'])} items, {len(found)} findings")
+        return 1 if found else 0
     if a.cmd == "export-jsonschema":
         js = to_json_schema(load_schema(a.schema), strict=not a.loose)
         Path(a.out).write_text(json.dumps(js, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -668,6 +850,16 @@ def main(argv: list[str] | None = None) -> int:
     files = find_files(a.target)
     probs = check_files(files, schema)
     rows = summarize(probs, len(files))
+    if a.lines:
+        for p in probs:
+            level = "info" if p["kind"] == "local" else "error"
+            what = p["path"] or "(top)"
+            val = "" if p.get("value") is None else f" = {p['value']!r}"
+            print(f"{Path(p['file']).resolve()}:{p.get('line') or 1}:1: {level}: "
+                  f"{KINDS.get(p['kind'], p['kind'])}: {what}{val} {p['detail']}".rstrip() + f" [{p['kind']}]")
+        n = sum(p["kind"] != "local" for p in probs)
+        print(f"{len(files)} files: {n} problems", file=sys.stderr)
+        return 1 if n else 0
     print(f"schema {schema.get('source', '')} ({len(schema['items'])} items)  metadata.all.yml {len(files)} files")
     for f in schema["fixes"]:
         print("  schema fix applied:", f)

@@ -1,5 +1,5 @@
 {
- "$schema": "http://json-schema.org/draft-07/schema#",
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
  "title": "Metadata schema (metadata_schema-2021.06.07.xlsx, loose)",
  "type": "object",
  "properties": {
@@ -11,7 +11,7 @@
      "properties": {
       "pid": {
        "title": "PID番号",
-       "description": "Persistent ID (automatic · keyword)",
+       "description": "Persistent ID\n@data_info@identifier@pid (automatic · keyword)\nMisc: データ登録毎にユニークな値が設定されます",
        "type": [
         "string",
         "number",
@@ -20,14 +20,14 @@
       },
       "previous": {
        "title": "直前のデータのIDリスト",
-       "description": "ID list of previous data (optional · array)",
+       "description": "ID list of previous data\n@data_info@identifier@previous (optional · array)\nMisc: 配列; 前処理で用いたデータのIDリストを記述",
        "type": "array",
        "items": {
         "type": "object",
         "properties": {
          "pid": {
           "title": "直前のデータのPID",
-          "description": "pid in previous data (optional · keyword)",
+          "description": "pid in previous data\n@data_info@identifier@previous.pid (optional · keyword)\nMisc: 配列の要素",
           "type": [
            "string",
            "number",
@@ -39,14 +39,14 @@
       },
       "related": {
        "title": "関連するデータのIDリスト",
-       "description": "(optional · array)",
+       "description": "@data_info@identifier@related (optional · array)\nMisc: 配列",
        "type": "array",
        "items": {
         "type": "object",
         "properties": {
          "pid": {
           "title": "関連するデータのPID",
-          "description": "(optional · keyword)",
+          "description": "@data_info@identifier@related.pid (optional · keyword)\nMisc: 配列の要素",
           "type": [
            "string",
            "number",
@@ -58,7 +58,7 @@
       },
       "proposal_number": {
        "title": "課題番号",
-       "description": "proposal number (required · keyword)",
+       "description": "proposal number\n@data_info@identifier@proposal_number (required · keyword)",
        "examples": [
         "2013A1180"
        ],
@@ -70,7 +70,7 @@
       },
       "register_name": {
        "title": "登録名(ファイルパス)",
-       "description": "register name (automatic · keyword)",
+       "description": "register name\n@data_info@identifier@register_name (automatic · keyword)\nMisc: 登録毎に異なる値を設定します",
        "examples": [
         "/SPring-8/BL14B2/data1/test"
        ],
@@ -82,14 +82,14 @@
       },
       "others": {
        "title": "プロジェクトIDのリスト",
-       "description": "project ID list (optional · array)",
+       "description": "project ID list\n@data_info@identifier@others (optional · array)\nMisc: 配列; 外部資金番号など",
        "type": "array",
        "items": {
         "type": "object",
         "properties": {
          "project_id": {
           "title": "プロジェクトID",
-          "description": "project ID (optional · keyword)",
+          "description": "project ID\n@data_info@identifier@others.project_id (optional · keyword)\nMisc: 配列の要素",
           "type": [
            "string",
            "number",
@@ -101,7 +101,7 @@
       },
       "doi": {
        "title": "DOI",
-       "description": "DOI (optional · keyword)",
+       "description": "DOI\n@data_info@identifier@doi (optional · keyword)",
        "type": [
         "string",
         "number",
@@ -118,11 +118,11 @@
      "properties": {
       "create_time": {
        "title": "生成時間",
-       "description": "create time (automatic · date)",
+       "description": "create time\n@data_info@date@create_time (automatic · date)",
        "anyOf": [
         {
          "type": "string",
-         "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?(Z|[+-]\\d{2}:?\\d{2})?$"
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])([ T]([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]([01]\\d|2[0-3]):?[0-5]\\d)?)?$"
         },
         {
          "type": "string"
@@ -134,11 +134,11 @@
       },
       "update_time": {
        "title": "更新時間",
-       "description": "update time (automatic · date)",
+       "description": "update time\n@data_info@date@update_time (automatic · date)",
        "anyOf": [
         {
          "type": "string",
-         "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?(Z|[+-]\\d{2}:?\\d{2})?$"
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])([ T]([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]([01]\\d|2[0-3]):?[0-5]\\d)?)?$"
         },
         {
          "type": "string"
@@ -155,7 +155,7 @@
      "properties": {
       "name": {
        "title": "ライセンス",
-       "description": "license (optional · keyword)",
+       "description": "license\n@data_info@license@name (optional · keyword)\nEnum: CC BY 4.0, CC BY-SA 4.0, CC BY-ND 4.0, CC BY-NC 4.0, CC BY-NC-ND 4.0, CC BY-NC-SA 4.0, CC0 1.0",
        "examples": [
         "CC BY-NC-SA 4.0"
        ],
@@ -182,7 +182,7 @@
      "properties": {
       "data_format": {
        "title": "データフォーマットバージョン",
-       "description": "version of data format (optional · keyword)",
+       "description": "version of data format\n@data_info@version@data_format (optional · keyword)",
        "type": [
         "string",
         "number",
@@ -193,7 +193,7 @@
     },
     "data_origin": {
      "title": "データの起源",
-     "description": "data origin (required · keyword)",
+     "description": "data origin\n@data_info@data_origin (required · keyword)\nMisc: 未記入の場合は experiment",
      "examples": [
       "experiment"
      ],
@@ -205,7 +205,7 @@
     },
     "access_rights": {
      "title": "アクセス権限",
-     "description": "access rights (required · keyword)",
+     "description": "access rights\n@data_info@access_rights (required · keyword)\nMisc: open または close; 未入力の際はclose\nEnum: open, close",
      "examples": [
       "open"
      ],
@@ -222,7 +222,7 @@
     },
     "facility": {
      "title": "施設名",
-     "description": "facility (automatic · keyword)",
+     "description": "facility\n@data_info@facility (automatic · keyword)",
      "examples": [
       "SPring-8"
      ],
@@ -234,7 +234,7 @@
     },
     "class_name": {
      "title": "分類名",
-     "description": "class name (automatic · keyword)",
+     "description": "class name\n@data_info@class_name (automatic · keyword)\nMisc: ビームラインなど",
      "examples": [
       "BL14B2"
      ],
@@ -246,7 +246,7 @@
     },
     "disk_name": {
      "title": "ディスク名",
-     "description": "disk name (automatic · keyword)",
+     "description": "disk name\n@data_info@disk_name (automatic · keyword)",
      "examples": [
       "data1"
      ],
@@ -258,7 +258,7 @@
     },
     "title": {
      "title": "実験課題名(英語)",
-     "description": "proposal title (english) (automatic · text)",
+     "description": "proposal title (english)\n@data_info@title (automatic · text)",
      "examples": [
       "Development of remote-XAFS system at BL14B2"
      ],
@@ -270,7 +270,7 @@
     },
     "title_ja": {
      "title": "実験課題名(日本語)",
-     "description": "proposal title (japanese) (automatic · text)",
+     "description": "proposal title (japanese)\n@data_info@title_ja (automatic · text)",
      "examples": [
       "BL14B2における遠隔XAFSシステムの構築"
      ],
@@ -285,7 +285,7 @@
      "properties": {
       "name": {
        "title": "データ登録者の名前",
-       "description": "name of data depositor (required · text)",
+       "description": "name of data depositor\n@data_info@data_depositor@name (required · text)",
        "type": [
         "string",
         "number",
@@ -297,7 +297,7 @@
        "properties": {
         "organization": {
          "title": "データ登録者の組織",
-         "description": "organization of data depositor (required · keyword)",
+         "description": "organization of data depositor\n@data_info@data_depositor@affiliation@organization (required · keyword)",
          "type": [
           "string",
           "number",
@@ -306,7 +306,7 @@
         },
         "sub_organization": {
          "title": "データ登録者の部署",
-         "description": "department of data depositor (optional · keyword)",
+         "description": "department of data depositor\n@data_info@data_depositor@affiliation@sub_organization (optional · keyword)",
          "type": [
           "string",
           "number",
@@ -323,7 +323,7 @@
        "properties": {
         "name": {
          "title": "データ登録者の施設ユーザー番号",
-         "description": "facility user number of data depositor (optional · keyword)",
+         "description": "facility user number of data depositor\n@data_info@data_depositor@identifier@name (optional · keyword)",
          "type": [
           "string",
           "number",
@@ -332,7 +332,7 @@
         },
         "ORCID": {
          "title": "データ登録者のORCID番号",
-         "description": "ORCID number of data depositor (optional · keyword)",
+         "description": "ORCID number of data depositor\n@data_info@data_depositor@identifier@ORCID (optional · keyword)",
          "type": [
           "string",
           "number",
@@ -352,7 +352,7 @@
      "properties": {
       "name": {
        "title": "データ責任者(組織名でもよい)",
-       "description": "contact name (person or organization) (required · keyword)",
+       "description": "contact name (person or organization)\n@data_info@contact_name@name (required · keyword)\nMisc: 未入力の際は課題DBから自動生成 (組織名を設定する際は@data_info@contact_name@roleの値をorganizationに設定",
        "type": [
         "string",
         "number",
@@ -364,7 +364,7 @@
        "properties": {
         "organization": {
          "title": "データ責任者の所属",
-         "description": "organization of data depositor (required · keyword)",
+         "description": "organization of data depositor\n@data_info@contact_name@affiliation@organization (required · keyword)\nMisc: 未入力の際は課題DBから自動生成",
          "type": [
           "string",
           "number",
@@ -373,7 +373,7 @@
         },
         "sub_organization": {
          "title": "データ責任者の部署",
-         "description": "department of data depositor (optional · keyword)",
+         "description": "department of data depositor\n@data_info@contact_name@affiliation@sub_organization (optional · keyword)",
          "type": [
           "string",
           "number",
@@ -387,7 +387,7 @@
       },
       "role": {
        "title": "データ責任者の役割",
-       "description": "role of contact name (optional · keyword)",
+       "description": "role of contact name\n@data_info@contact_name@role (optional · keyword)\nMisc: personまたはorganizationを設定(未入力の場合にはpersonに設定)\nEnum: person, organization",
        "type": [
         "string",
         "number",
@@ -404,7 +404,7 @@
        "properties": {
         "name": {
          "title": "データ責任者の施設ユーザー番号",
-         "description": "facility user number of contact name (optional · keyword)",
+         "description": "facility user number of contact name\n@data_info@contact_name@identifier@name (optional · keyword)",
          "type": [
           "string",
           "number",
@@ -413,7 +413,7 @@
         },
         "ORCID": {
          "title": "データ責任者のORCID番号",
-         "description": "ORCID number of contact name (optional · keyword)",
+         "description": "ORCID number of contact name\n@data_info@contact_name@identifier@ORCID (optional · keyword)",
          "type": [
           "string",
           "number",
@@ -430,7 +430,7 @@
     },
     "additional_metadata": {
      "title": "備考",
-     "description": "additional metadata (optional · text)",
+     "description": "additional metadata\n@data_info@additional_metadata (optional · text)",
      "type": [
       "string",
       "number",
@@ -453,7 +453,7 @@
      "properties": {
       "energy": {
        "title": "ビームエネルギー",
-       "description": "beam energy (optional · double)",
+       "description": "beam energy\n@facility@ring@energy (optional · double)",
        "examples": [
         "8"
        ],
@@ -465,7 +465,7 @@
       },
       "energy_unit": {
        "title": "ビームエネルギー単位",
-       "description": "beam energy unit (optional · keyword)",
+       "description": "beam energy unit\n@facility@ring@energy_unit (optional · keyword)",
        "examples": [
         "GeV"
        ],
@@ -477,7 +477,7 @@
       },
       "filling_pattern_mode": {
        "title": "フィリングパターンモード",
-       "description": "filling pattern mode (optional · keyword)",
+       "description": "filling pattern mode\n@facility@ring@filling_pattern_mode (optional · keyword)",
        "examples": [
         "A"
        ],
@@ -489,7 +489,7 @@
       },
       "start_current": {
        "title": "蓄積電流(開始時)",
-       "description": "beam current (start) (optional · double)",
+       "description": "beam current (start)\n@facility@ring@start_current (optional · double)",
        "type": [
         "number",
         "string",
@@ -498,7 +498,7 @@
       },
       "start_current_unit": {
        "title": "蓄積電流単位(開始時)",
-       "description": "beam current unit (start) (optional · keyword)",
+       "description": "beam current unit (start)\n@facility@ring@start_current_unit (optional · keyword)",
        "examples": [
         "mA"
        ],
@@ -510,7 +510,7 @@
       },
       "end_current": {
        "title": "蓄積電流(終了時)",
-       "description": "beam current (end) (optional · double)",
+       "description": "beam current (end)\n@facility@ring@end_current (optional · double)",
        "type": [
         "number",
         "string",
@@ -519,7 +519,7 @@
       },
       "end_current_unit": {
        "title": "蓄積電流単位(終了時)",
-       "description": "beam current unit (end) (optional · keyword)",
+       "description": "beam current unit (end)\n@facility@ring@end_current_unit (optional · keyword)",
        "examples": [
         "mA"
        ],
@@ -531,7 +531,7 @@
       },
       "filling_pattern": {
        "title": "フィリングパターン",
-       "description": "filling pattern (optional · keyword)",
+       "description": "filling pattern\n@facility@ring@filling_pattern (optional · keyword)",
        "examples": [
         "4 banch train X 84"
        ],
@@ -547,14 +547,14 @@
   },
   "sample": {
    "title": "サンプル配列",
-   "description": "sample array (optional · array)",
+   "description": "sample array\n@sample (optional · array)\nMisc: 配列 (複数試料記述用途)",
    "type": "array",
    "items": {
     "type": "object",
     "properties": {
      "name": {
       "title": "サンプル名",
-      "description": "sample name (optional · text)",
+      "description": "sample name\n@sample.name (optional · text)",
       "type": [
        "string",
        "number",
@@ -563,7 +563,7 @@
      },
      "chemical_formula": {
       "title": "試料化学式",
-      "description": "chemical formula (optional · text)",
+      "description": "chemical formula\n@sample.chemical_formula (optional · text)",
       "examples": [
        "approx. V2S3"
       ],
@@ -575,14 +575,14 @@
      },
      "element": {
       "title": "試料の化学式リスト",
-      "description": "list for chemical formula (optional · array)",
+      "description": "list for chemical formula\n@sample.element (optional · array)\nMisc: 配列",
       "type": "array",
       "items": {
        "type": "object",
        "properties": {
         "name": {
          "title": "元素名",
-         "description": "element name (optional · keyword)",
+         "description": "element name\n@sample.element.name (optional · keyword)\nMisc: 配列の要素",
          "examples": [
           "V"
          ],
@@ -594,7 +594,7 @@
         },
         "suffix": {
          "title": "元素名添え字",
-         "description": "element suffix (optional · keyword)",
+         "description": "element suffix\n@sample.element.suffix (optional · keyword)\nMisc: 配列の要素",
          "examples": [
           "2"
          ],
@@ -609,7 +609,7 @@
      },
      "supplier": {
       "title": "サンプル業者",
-      "description": "sample supplier (optional · keyword)",
+      "description": "sample supplier\n@sample.supplier (optional · keyword)",
       "type": [
        "string",
        "number",
@@ -618,7 +618,7 @@
      },
      "model_number": {
       "title": "サンプルモデル番号",
-      "description": "sample model number (optional · keyword)",
+      "description": "sample model number\n@sample.model_number (optional · keyword)",
       "type": [
        "string",
        "number",
@@ -627,7 +627,7 @@
      },
      "lot_number": {
       "title": "サンプルロット番号",
-      "description": "sample lot number (optional · keyword)",
+      "description": "sample lot number\n@sample.lot_number (optional · keyword)",
       "type": [
        "string",
        "number",
@@ -636,7 +636,7 @@
      },
      "additional_metadata": {
       "title": "サンプル付加情報",
-      "description": "additional metadata on sample (optional · text)",
+      "description": "additional metadata on sample\n@sample.additional_metadata (optional · text)",
       "type": [
        "string",
        "number",
@@ -645,7 +645,7 @@
      },
      "tag": {
       "title": "タグ情報",
-      "description": "tag information (optional · keyword)",
+      "description": "tag information\n@sample.tag (optional · keyword)\nMisc: 校正試料用となどタグ付けで利用",
       "examples": [
        "reference"
       ],
@@ -666,7 +666,7 @@
      "properties": {
       "category": {
        "title": "計測法カテゴリ",
-       "description": "method category (optional · text)",
+       "description": "method category\n@measurement@method@category (optional · text)",
        "examples": [
         "spectroscopy"
        ],
@@ -678,7 +678,7 @@
       },
       "sub_category": {
        "title": "計測法サブカテゴリ",
-       "description": "method sub category (optional · text)",
+       "description": "method sub category\n@measurement@method@sub_category (optional · text)",
        "examples": [
         "XAFS"
        ],
@@ -690,7 +690,7 @@
       },
       "detection": {
        "title": "検出方法",
-       "description": "detection method (optional · text)",
+       "description": "detection method\n@measurement@method@detection (optional · text)",
        "examples": [
         "Transmission"
        ],
@@ -702,7 +702,7 @@
       },
       "absorption_edge": {
        "title": "吸収端",
-       "description": "absorption edge (optional · text)",
+       "description": "absorption edge\n@measurement@method@absorption_edge (optional · text)",
        "examples": [
         "V K-edge"
        ],
@@ -719,11 +719,11 @@
      "properties": {
       "start_time": {
        "title": "計測開始時刻",
-       "description": "start datetime of measurement (optional · date)",
+       "description": "start datetime of measurement\n@measurement@date@start_time (optional · date)",
        "anyOf": [
         {
          "type": "string",
-         "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?(Z|[+-]\\d{2}:?\\d{2})?$"
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])([ T]([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]([01]\\d|2[0-3]):?[0-5]\\d)?)?$"
         },
         {
          "type": "string"
@@ -735,11 +735,11 @@
       },
       "end_time": {
        "title": "計測終了時刻",
-       "description": "end datetime of masurement (optional · date)",
+       "description": "end datetime of masurement\n@measurement@date@end_time (optional · date)",
        "anyOf": [
         {
          "type": "string",
-         "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?(Z|[+-]\\d{2}:?\\d{2})?$"
+         "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])([ T]([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]([01]\\d|2[0-3]):?[0-5]\\d)?)?$"
         },
         {
          "type": "string"
@@ -753,7 +753,7 @@
     },
     "run_number": {
      "title": "RUN番号",
-     "description": "run number (optional · integer)",
+     "description": "run number\n@measurement@run_number (optional · integer)",
      "type": [
       "integer",
       "string",
@@ -762,7 +762,7 @@
     },
     "number": {
      "title": "測定番号",
-     "description": "measurement number (optional · integer)",
+     "description": "measurement number\n@measurement@number (optional · integer)",
      "type": [
       "integer",
       "string",
@@ -771,7 +771,7 @@
     },
     "holder_number": {
      "title": "ホルダー番号",
-     "description": "holder number (optional · integer)",
+     "description": "holder number\n@measurement@holder_number (optional · integer)",
      "type": [
       "integer",
       "string",
@@ -780,7 +780,7 @@
     },
     "scan_mode": {
      "title": "スキャンモード",
-     "description": "scan mode (optional · text)",
+     "description": "scan mode\n@measurement@scan_mode (optional · text)",
      "examples": [
       "Quick scan"
      ],
@@ -798,7 +798,7 @@
        "properties": {
         "gas": {
          "title": "ガス雰囲気",
-         "description": "atomospheric gas (optional · text)",
+         "description": "atomospheric gas\n@measurement@atmosphere@sample@gas (optional · text)",
          "type": [
           "string",
           "number",
@@ -807,7 +807,7 @@
         },
         "start_temperature": {
          "title": "試料温度(開始時)",
-         "description": "sample temperature (start) (optional · double)",
+         "description": "sample temperature (start)\n@measurement@atmosphere@sample@start_temperature (optional · double)",
          "type": [
           "number",
           "string",
@@ -816,7 +816,7 @@
         },
         "start_temperature_unit": {
          "title": "試料温度単位(開始時)",
-         "description": "sample temperature unit (start) (optional · keyword)",
+         "description": "sample temperature unit (start)\n@measurement@atmosphere@sample@start_temperature_unit (optional · keyword)",
          "examples": [
           "deg C"
          ],
@@ -828,7 +828,7 @@
         },
         "end_temperature": {
          "title": "試料温度(終了時)",
-         "description": "sample temperature (end) (optional · double)",
+         "description": "sample temperature (end)\n@measurement@atmosphere@sample@end_temperature (optional · double)",
          "type": [
           "number",
           "string",
@@ -837,7 +837,7 @@
         },
         "end_temperature_unit": {
          "title": "試料温度単位(終了時)",
-         "description": "sample temperature unit (end) (optional · keyword)",
+         "description": "sample temperature unit (end)\n@measurement@atmosphere@sample@end_temperature_unit (optional · keyword)",
          "examples": [
           "deg C"
          ],
@@ -856,7 +856,7 @@
      "properties": {
       "energy": {
        "title": "入射光エネルギー",
-       "description": "incident photon energy (optional · double)",
+       "description": "incident photon energy\n@measurement@incident_photon@energy (optional · double)",
        "type": [
         "number",
         "string",
@@ -865,7 +865,7 @@
       },
       "energy_unit": {
        "title": "入射光エネルギー単位",
-       "description": "incident photon energy unit (optional · keyword)",
+       "description": "incident photon energy unit\n@measurement@incident_photon@energy_unit (optional · keyword)",
        "examples": [
         "eV"
        ],
@@ -877,7 +877,7 @@
       },
       "angle": {
        "title": "入射光角度",
-       "description": "incident photon angle (optional · double)",
+       "description": "incident photon angle\n@measurement@incident_photon@angle (optional · double)",
        "type": [
         "number",
         "string",
@@ -886,7 +886,7 @@
       },
       "angle_unit": {
        "title": "入射光角度単位",
-       "description": "incident photon angle unit (optional · keyword)",
+       "description": "incident photon angle unit\n@measurement@incident_photon@angle_unit (optional · keyword)",
        "examples": [
         "deg"
        ],
@@ -903,7 +903,7 @@
      "properties": {
       "energy_scale": {
        "title": "光電子エネルギースケール",
-       "description": "energy scale of photo electron (optional · text)",
+       "description": "energy scale of photo electron\n@measurement@photoelectron@energy_scale (optional · text)",
        "examples": [
         "Kinetic"
        ],
@@ -915,7 +915,7 @@
       },
       "take_off_angle": {
        "title": "光電子放出角度",
-       "description": "take off angle of photo electron (optional · double)",
+       "description": "take off angle of photo electron\n@measurement@photoelectron@take_off_angle (optional · double)",
        "type": [
         "number",
         "string",
@@ -924,7 +924,7 @@
       },
       "take_off_angle_unit": {
        "title": "光電子放出角度単位",
-       "description": "take off angle unit of photo electron (optional · keyword)",
+       "description": "take off angle unit of photo electron\n@measurement@photoelectron@take_off_angle_unit (optional · keyword)",
        "examples": [
         "deg"
        ],
@@ -936,14 +936,14 @@
       },
       "spectral_line": {
        "title": "光電子スペクトル線のリスト",
-       "description": "list for photoelectron spectral line (optional · array)",
+       "description": "list for photoelectron spectral line\n@measurement@photoelectron@spectral_line (optional · array)\nMisc: 配列",
        "type": "array",
        "items": {
         "type": "object",
         "properties": {
          "name": {
           "title": "光電子スペクトル線の名前",
-          "description": "name of photoelectron spectral line (optional · keyword)",
+          "description": "name of photoelectron spectral line\n@measurement@photoelectron@spectral_line.name (optional · keyword)\nMisc: 配列の要素",
           "examples": [
            "Mg 1s"
           ],
@@ -968,7 +968,7 @@
      "properties": {
       "net_plane": {
        "title": "分光器結晶面",
-       "description": "monochrometer net plane (optional · text)",
+       "description": "monochrometer net plane\n@instrument@monochrometer@net_plane (optional · text)",
        "examples": [
         "Si(111)"
        ],
@@ -980,7 +980,7 @@
       },
       "distance": {
        "title": "分光結晶面間隔",
-       "description": "monochrometer distance (optional · double)",
+       "description": "monochrometer distance\n@instrument@monochrometer@distance (optional · double)",
        "examples": [
         "1.63747"
        ],
@@ -992,7 +992,7 @@
       },
       "distance_unit": {
        "title": "分光結晶面間隔単位",
-       "description": "monochrometer distance unit (optional · keyword)",
+       "description": "monochrometer distance unit\n@instrument@monochrometer@distance_unit (optional · keyword)",
        "examples": [
         "angstrom"
        ],
@@ -1004,14 +1004,14 @@
       },
       "section": {
        "title": "測定セクションのリスト",
-       "description": "measurement section list (optional · array)",
+       "description": "measurement section list\n@instrument@monochrometer@section (optional · array)\nMisc: 配列",
        "type": "array",
        "items": {
         "type": "object",
         "properties": {
          "start_energy": {
           "title": "測定開始エネルギー(角)",
-          "description": "measurement start energy(angle) (optional · double)",
+          "description": "measurement start energy(angle)\n@instrument@monochrometer@section.start_energy (optional · double)\nMisc: 配列の要素",
           "examples": [
            "22.65"
           ],
@@ -1023,7 +1023,7 @@
          },
          "start_energy_unit": {
           "title": "測定開始エネルギー(角)単位",
-          "description": "measurement start energy(angle) unit (optional · keyword)",
+          "description": "measurement start energy(angle) unit\n@instrument@monochrometer@section.start_energy_unit (optional · keyword)\nMisc: 配列の要素",
           "examples": [
            "deg"
           ],
@@ -1035,7 +1035,7 @@
          },
          "step_energy": {
           "title": "測定ステップエネルギー(角)",
-          "description": "measurement step energy(angle) (optional · double)",
+          "description": "measurement step energy(angle)\n@instrument@monochrometer@section.step_energy (optional · double)\nMisc: 配列の要素",
           "type": [
            "number",
            "string",
@@ -1044,7 +1044,7 @@
          },
          "step_energy_unit": {
           "title": "測定ステップエネルギー(角)単位",
-          "description": "measurement step energy(angle)  unit (optional · keyword)",
+          "description": "measurement step energy(angle)  unit\n@instrument@monochrometer@section.step_energy_unit (optional · keyword)\nMisc: 配列の要素",
           "examples": [
            "deg"
           ],
@@ -1056,7 +1056,7 @@
          },
          "end_energy": {
           "title": "測定終了エネルギー(角)",
-          "description": "measurement end energy(angle) (optional · double)",
+          "description": "measurement end energy(angle)\n@instrument@monochrometer@section.end_energy (optional · double)\nMisc: 配列の要素",
           "examples": [
            "16.43"
           ],
@@ -1068,7 +1068,7 @@
          },
          "end_energy_unit": {
           "title": "測定終了エネルギー(角)単位",
-          "description": "measurement end energy(angle) unit (optional · keyword)",
+          "description": "measurement end energy(angle) unit\n@instrument@monochrometer@section.end_energy_unit (optional · keyword)\nMisc: 配列の要素",
           "examples": [
            "deg"
           ],
@@ -1080,7 +1080,7 @@
          },
          "dwell_time": {
           "title": "測定滞留時間",
-          "description": "measurement dwell time (optional · double)",
+          "description": "measurement dwell time\n@instrument@monochrometer@section.dwell_time (optional · double)\nMisc: 配列の要素",
           "examples": [
            "value"
           ],
@@ -1092,7 +1092,7 @@
          },
          "dwell_time_unit": {
           "title": "測定滞留時間単位",
-          "description": "measurement dwell time unit (optional · keyword)",
+          "description": "measurement dwell time unit\n@instrument@monochrometer@section.dwell_time_unit (optional · keyword)\nMisc: 配列の要素",
           "examples": [
            "ms"
           ],
@@ -1109,14 +1109,14 @@
     },
     "slit": {
      "title": "ミラーのリスト",
-     "description": "list for mirror (optional · array)",
+     "description": "list for mirror\n@instrument@slit (optional · array)\nMisc: 配列",
      "type": "array",
      "items": {
       "type": "object",
       "properties": {
        "name": {
         "title": "スリット名",
-        "description": "slit name (optional · text)",
+        "description": "slit name\n@instrument@slit.name (optional · text)\nMisc: 配列の要素",
         "examples": [
          "4Dslit"
         ],
@@ -1128,7 +1128,7 @@
        },
        "vertical_size": {
         "title": "スリット垂直方向サイズ",
-        "description": "slit vertical size (optional · double)",
+        "description": "slit vertical size\n@instrument@slit.vertical_size (optional · double)\nMisc: 配列の要素",
         "examples": [
          "1"
         ],
@@ -1140,7 +1140,7 @@
        },
        "vertical_size_unit": {
         "title": "スリット垂直方向サイズの単位",
-        "description": "slit vertical size unit (optional · keyword)",
+        "description": "slit vertical size unit\n@instrument@slit.vertical_size_unit (optional · keyword)\nMisc: 配列の要素",
         "examples": [
          "mm"
         ],
@@ -1152,7 +1152,7 @@
        },
        "horizontal_size": {
         "title": "スリット平行方向サイズ",
-        "description": "slit horizontal size (optional · double)",
+        "description": "slit horizontal size\n@instrument@slit.horizontal_size (optional · double)\nMisc: 配列の要素",
         "examples": [
          "5"
         ],
@@ -1164,7 +1164,7 @@
        },
        "horizontal_size_unit": {
         "title": "スリット平行方向サイズの単位",
-        "description": "slit horizontal size unit (optional · keyword)",
+        "description": "slit horizontal size unit\n@instrument@slit.horizontal_size_unit (optional · keyword)\nMisc: 配列の要素",
         "examples": [
          "mm"
         ],
@@ -1179,14 +1179,14 @@
     },
     "counter": {
      "title": "カウンターのリスト",
-     "description": "list for counter (optional · array)",
+     "description": "list for counter\n@instrument@counter (optional · array)\nMisc: 配列",
      "type": "array",
      "items": {
       "type": "object",
       "properties": {
        "name": {
         "title": "カウンター名",
-        "description": "counter name (optional · text)",
+        "description": "counter name\n@instrument@counter.name (optional · text)\nMisc: 配列の要素",
         "type": [
          "string",
          "number",
@@ -1195,7 +1195,7 @@
        },
        "model": {
         "title": "カウンター形式",
-        "description": "counter model (optional · keyword)",
+        "description": "counter model\n@instrument@counter.model (optional · keyword)\nMisc: 配列の要素",
         "type": [
          "string",
          "number",
@@ -1204,7 +1204,7 @@
        },
        "integral_time": {
         "title": "積算時間",
-        "description": "integral time (optional · double)",
+        "description": "integral time\n@instrument@counter.integral_time (optional · double)\nMisc: 配列の要素",
         "type": [
          "number",
          "string",
@@ -1213,7 +1213,7 @@
        },
        "integral_time_unit": {
         "title": "積算時間単位",
-        "description": "integral time unit (optional · keyword)",
+        "description": "integral time unit\n@instrument@counter.integral_time_unit (optional · keyword)\nMisc: 配列の要素",
         "examples": [
          "s"
         ],
@@ -1234,7 +1234,7 @@
        "properties": {
         "element_number": {
          "title": "[通常XAFS] I0検出器素子数",
-         "description": "[normal XAFS] element number for I0 (optional · integer)",
+         "description": "[normal XAFS] element number for I0\n@instrument@xafs@I0@element_number (optional · integer)",
          "examples": [
           "1"
          ],
@@ -1246,14 +1246,14 @@
         },
         "element": {
          "title": "[通常XAFS] I0検出器素子配列",
-         "description": "[normal XAFS] element array for I0 (optional · array)",
+         "description": "[normal XAFS] element array for I0\n@instrument@xafs@I0@element (optional · array)\nMisc: 配列",
          "type": "array",
          "items": {
           "type": "object",
           "properties": {
            "type": {
             "title": "[通常XAFS] I0検出器素子: 種類",
-            "description": "[normal XAFS] detector type for I0 element (optional · text)",
+            "description": "[normal XAFS] detector type for I0 element\n@instrument@xafs@I0@element.type (optional · text)\nMisc: 配列の要素",
             "examples": [
              "IonChamber (30cm)"
             ],
@@ -1265,7 +1265,7 @@
            },
            "gas": {
             "title": "[通常XAFS] I0検出器素子: ガス",
-            "description": "[normal XAFS] gas for I0 element (optional · text)",
+            "description": "[normal XAFS] gas for I0 element\n@instrument@xafs@I0@element.gas (optional · text)\nMisc: 配列の要素",
             "examples": [
              "He 70% +N2 30%"
             ],
@@ -1277,7 +1277,7 @@
            },
            "HV": {
             "title": "[通常XAFS] I0検出器素子：高電圧",
-            "description": "[normal XAFS] HV for I0 element (optional · double)",
+            "description": "[normal XAFS] HV for I0 element\n@instrument@xafs@I0@element.HV (optional · double)\nMisc: 配列の要素",
             "examples": [
              "1000"
             ],
@@ -1289,7 +1289,7 @@
            },
            "HV_unit": {
             "title": "[通常XAFS] I0検出器素子：高電圧単位",
-            "description": "[normal XAFS] HV unit for I0 element (optional · keyword)",
+            "description": "[normal XAFS] HV unit for I0 element\n@instrument@xafs@I0@element.HV_unit (optional · keyword)\nMisc: 配列の要素",
             "examples": [
              "V"
             ],
@@ -1301,7 +1301,7 @@
            },
            "amp_gain": {
             "title": "[通常XAFS] I0検出器素子：ゲイン",
-            "description": "[normal XAFS] gain for I0 element (optional · double)",
+            "description": "[normal XAFS] gain for I0 element\n@instrument@xafs@I0@element.amp_gain (optional · double)\nMisc: 配列の要素",
             "examples": [
              "1000000000"
             ],
@@ -1313,7 +1313,7 @@
            },
            "amp_gain_unit": {
             "title": "[通常XAFS] I0検出器素子：ゲイン単位",
-            "description": "[normal XAFS] gain unit for I0 element (optional · keyword)",
+            "description": "[normal XAFS] gain unit for I0 element\n@instrument@xafs@I0@element.amp_gain_unit (optional · keyword)\nMisc: 配列の要素",
             "examples": [
              "V/A"
             ],
@@ -1325,7 +1325,7 @@
            },
            "additional_metadata": {
             "title": "[通常XAFS] I0検出器素子：附加情報",
-            "description": "[normal XAFS] additional_metadata for I0 element (optional · text)",
+            "description": "[normal XAFS] additional_metadata for I0 element\n@instrument@xafs@I0@element.additional_metadata (optional · text)\nMisc: 配列の要素",
             "type": [
              "string",
              "number",
@@ -1342,7 +1342,7 @@
        "properties": {
         "element_number": {
          "title": "[通常XAFS] I1検出器素子数",
-         "description": "[normal XAFS] element number for I1 (optional · integer)",
+         "description": "[normal XAFS] element number for I1\n@instrument@xafs@I1@element_number (optional · integer)",
          "examples": [
           "1"
          ],
@@ -1354,14 +1354,14 @@
         },
         "element": {
          "title": "[通常XAFS] I1検出器素子配列",
-         "description": "[normal XAFS] element array for I1 (optional · array)",
+         "description": "[normal XAFS] element array for I1\n@instrument@xafs@I1@element (optional · array)\nMisc: 配列",
          "type": "array",
          "items": {
           "type": "object",
           "properties": {
            "type": {
             "title": "[通常XAFS] I1検出器素子: 種類",
-            "description": "[normal XAFS] detector type for I1 element (optional · text)",
+            "description": "[normal XAFS] detector type for I1 element\n@instrument@xafs@I1@element.type (optional · text)\nMisc: 配列の要素",
             "examples": [
              "IonChamber (30cm)"
             ],
@@ -1373,7 +1373,7 @@
            },
            "gas": {
             "title": "[通常XAFS] I1検出器素子: ガス",
-            "description": "[normal XAFS] gas for I1 element (optional · text)",
+            "description": "[normal XAFS] gas for I1 element\n@instrument@xafs@I1@element.gas (optional · text)\nMisc: 配列の要素",
             "examples": [
              "N2 100%"
             ],
@@ -1385,7 +1385,7 @@
            },
            "HV": {
             "title": "[通常XAFS] I1検出器素子：高電圧",
-            "description": "[normal XAFS] HV for I1 element (optional · double)",
+            "description": "[normal XAFS] HV for I1 element\n@instrument@xafs@I1@element.HV (optional · double)\nMisc: 配列の要素",
             "examples": [
              "1000"
             ],
@@ -1397,7 +1397,7 @@
            },
            "HV_unit": {
             "title": "[通常XAFS] I1検出器素子：高電圧単位",
-            "description": "[normal XAFS] HV unit for I1 element (optional · keyword)",
+            "description": "[normal XAFS] HV unit for I1 element\n@instrument@xafs@I1@element.HV_unit (optional · keyword)\nMisc: 配列の要素",
             "examples": [
              "V"
             ],
@@ -1409,7 +1409,7 @@
            },
            "amp_gain": {
             "title": "[通常XAFS] I1検出器素子：ゲイン",
-            "description": "[normal XAFS] gain for I1 element (optional · double)",
+            "description": "[normal XAFS] gain for I1 element\n@instrument@xafs@I1@element.amp_gain (optional · double)\nMisc: 配列の要素",
             "examples": [
              "1000000000"
             ],
@@ -1421,7 +1421,7 @@
            },
            "amp_gain_unit": {
             "title": "[通常XAFS] I1検出器素子：ゲイン単位",
-            "description": "[normal XAFS] gain unit for I1 element (optional · keyword)",
+            "description": "[normal XAFS] gain unit for I1 element\n@instrument@xafs@I1@element.amp_gain_unit (optional · keyword)\nMisc: 配列の要素",
             "examples": [
              "V/A"
             ],
@@ -1433,7 +1433,7 @@
            },
            "additional_metadata": {
             "title": "[通常XAFS] I1検出器素子：附加情報",
-            "description": "[normal XAFS] additional_metadata for I1 element (optional · text)",
+            "description": "[normal XAFS] additional_metadata for I1 element\n@instrument@xafs@I1@element.additional_metadata (optional · text)\nMisc: 配列の要素",
             "type": [
              "string",
              "number",
@@ -1450,7 +1450,7 @@
        "properties": {
         "element_number": {
          "title": "[通常XAFS] I2検出器素子数",
-         "description": "[normal XAFS] element number for I2 (optional · integer)",
+         "description": "[normal XAFS] element number for I2\n@instrument@xafs@I2@element_number (optional · integer)",
          "type": [
           "integer",
           "string",
@@ -1459,14 +1459,14 @@
         },
         "element": {
          "title": "[通常XAFS] I2検出器素子配列",
-         "description": "[normal XAFS] element array for I2 (optional · array)",
+         "description": "[normal XAFS] element array for I2\n@instrument@xafs@I2@element (optional · array)\nMisc: 配列",
          "type": "array",
          "items": {
           "type": "object",
           "properties": {
            "type": {
             "title": "[通常XAFS] I2検出器素子: 種類",
-            "description": "[normal XAFS] detector type for I2 element (optional · text)",
+            "description": "[normal XAFS] detector type for I2 element\n@instrument@xafs@I2@element.type (optional · text)\nMisc: 配列の要素",
             "examples": [
              "IonChamber (30cm)"
             ],
@@ -1478,7 +1478,7 @@
            },
            "gas": {
             "title": "[通常XAFS] I2検出器素子: ガス",
-            "description": "[normal XAFS] gas for I2 element (optional · text)",
+            "description": "[normal XAFS] gas for I2 element\n@instrument@xafs@I2@element.gas (optional · text)\nMisc: 配列の要素",
             "examples": [
              "N2 100%"
             ],
@@ -1490,7 +1490,7 @@
            },
            "HV": {
             "title": "[通常XAFS] I2検出器素子：高電圧",
-            "description": "[normal XAFS] HV for I2 element (optional · double)",
+            "description": "[normal XAFS] HV for I2 element\n@instrument@xafs@I2@element.HV (optional · double)\nMisc: 配列の要素",
             "examples": [
              "1000"
             ],
@@ -1502,7 +1502,7 @@
            },
            "HV_unit": {
             "title": "[通常XAFS] I2検出器素子：高電圧単位",
-            "description": "[normal XAFS] HV unit for I2 element (optional · keyword)",
+            "description": "[normal XAFS] HV unit for I2 element\n@instrument@xafs@I2@element.HV_unit (optional · keyword)\nMisc: 配列の要素",
             "examples": [
              "V"
             ],
@@ -1514,7 +1514,7 @@
            },
            "amp_gain": {
             "title": "[通常XAFS] I2検出器素子：ゲイン",
-            "description": "[normal XAFS] gain for I2 element (optional · double)",
+            "description": "[normal XAFS] gain for I2 element\n@instrument@xafs@I2@element.amp_gain (optional · double)\nMisc: 配列の要素",
             "examples": [
              "1000000000"
             ],
@@ -1526,7 +1526,7 @@
            },
            "amp_gain_unit": {
             "title": "[通常XAFS] I2検出器素子：ゲイン単位",
-            "description": "[normal XAFS] gain unit for I2 element (optional · keyword)",
+            "description": "[normal XAFS] gain unit for I2 element\n@instrument@xafs@I2@element.amp_gain_unit (optional · keyword)\nMisc: 配列の要素",
             "examples": [
              "V/A"
             ],
@@ -1538,7 +1538,7 @@
            },
            "additional_metadata": {
             "title": "[通常XAFS] I2検出器素子：附加情報",
-            "description": "[normal XAFS] additional_metadata for I2 element (optional · text)",
+            "description": "[normal XAFS] additional_metadata for I2 element\n@instrument@xafs@I2@element.additional_metadata (optional · text)\nMisc: 配列の要素",
             "type": [
              "string",
              "number",
@@ -1557,7 +1557,7 @@
      "properties": {
       "pass_energy": {
        "title": "分析器のパスエネルギー",
-       "description": "pass energy of analyzer (optional · double)",
+       "description": "pass energy of analyzer\n@instrument@analyzer@pass_energy (optional · double)",
        "type": [
         "number",
         "string",
@@ -1566,7 +1566,7 @@
       },
       "pass_energy_unit": {
        "title": "分析器のパスエネルギー単位",
-       "description": "pass energy unit of analyzer (optional · keyword)",
+       "description": "pass energy unit of analyzer\n@instrument@analyzer@pass_energy_unit (optional · keyword)",
        "examples": [
         "eV"
        ],
@@ -1578,7 +1578,7 @@
       },
       "dwell_time": {
        "title": "分析器溜め込み時間",
-       "description": "dwell time of analyzer (optional · double)",
+       "description": "dwell time of analyzer\n@instrument@analyzer@dwell_time (optional · double)",
        "type": [
         "number",
         "string",
@@ -1587,7 +1587,7 @@
       },
       "dwell_time_unit": {
        "title": "分析器溜め込み時間単位",
-       "description": "dwelll time unit of analyzer (optional · keyword)",
+       "description": "dwelll time unit of analyzer\n@instrument@analyzer@dwell_time_unit (optional · keyword)",
        "examples": [
         "msec"
        ],
@@ -1606,7 +1606,7 @@
    "properties": {
     "file_caption_list": {
      "title": "ファイル説明のリスト",
-     "description": "file caption list (optional · array)",
+     "description": "file caption list\n@dataset@file_caption_list (optional · array)\nMisc: @dataset@directory_list.file_list中のcaption指定を簡易に行います; ワイルドカードによるファイル名指定もできます",
      "examples": [
       "[[*.json,\"metadata\"], [\"*.dat\",\"data\"]]"
      ],
@@ -1615,7 +1615,7 @@
     },
     "file_format_list": {
      "title": "ファイルフォーマットのリスト",
-     "description": "file format list (optional · array)",
+     "description": "file format list\n@dataset@file_format_list (optional · array)\nMisc: @dataset@directory_list.file_list中のformat指定を簡易に行います;ワイルドカードによるファイル名指定もできます",
      "examples": [
       "[[*.par, \"parameter\"]]"
      ],
@@ -1624,14 +1624,14 @@
     },
     "directory_list": {
      "title": "ディレクトリリスト",
-     "description": "directory list (automatic · array)",
+     "description": "directory list\n@dataset@directory_list (automatic · array)\nMisc: 配列",
      "type": "array",
      "items": {
       "type": "object",
       "properties": {
        "name": {
         "title": "ディレクトリ名",
-        "description": "directory name (automatic · keyword)",
+        "description": "directory name\n@dataset@directory_list.name (automatic · keyword)\nMisc: 配列の要素",
         "type": [
          "string",
          "number",
@@ -1640,7 +1640,7 @@
        },
        "caption": {
         "title": "ディレクトリ説明",
-        "description": "directory caption (automatic · text)",
+        "description": "directory caption\n@dataset@directory_list.caption (automatic · text)\nMisc: 配列の要素; 未使用",
         "type": [
          "string",
          "number",
@@ -1649,11 +1649,11 @@
        },
        "time": {
         "title": "ディレクトリ時間",
-        "description": "directory time (automatic · date)",
+        "description": "directory time\n@dataset@directory_list.time (automatic · date)\nMisc: 配列の要素; 未使用",
         "anyOf": [
          {
           "type": "string",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?(Z|[+-]\\d{2}:?\\d{2})?$"
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])([ T]([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]([01]\\d|2[0-3]):?[0-5]\\d)?)?$"
          },
          {
           "type": "string"
@@ -1665,7 +1665,7 @@
        },
        "uuid_name": {
         "title": "uuid化されたディレクトリのオブジェクト名",
-        "description": "uuid name for directory object (automatic · keyword)",
+        "description": "uuid name for directory object\n@dataset@directory_list.uuid_name (automatic · keyword)\nMisc: 配列の要素",
         "type": [
          "string",
          "number",
@@ -1674,14 +1674,14 @@
        },
        "file_list": {
         "title": "各ディレクトリ毎のファイルリスト",
-        "description": "file list for each directory (automatic · array)",
+        "description": "file list for each directory\n@dataset@directory_list.file_list (automatic · array)\nMisc: 配列の要素",
         "type": "array",
         "items": {
          "type": "object",
          "properties": {
           "name": {
            "title": "ファイル名",
-           "description": "filename (automatic · keyword)",
+           "description": "filename\n@dataset@directory_list.file_list.name (automatic · keyword)\nMisc: 配列の要素",
            "type": [
             "string",
             "number",
@@ -1690,7 +1690,7 @@
           },
           "caption": {
            "title": "ファイル説明",
-           "description": "file caption (automatic · text)",
+           "description": "file caption\n@dataset@directory_list.file_list.caption (automatic · text)\nMisc: 配列の要素",
            "type": [
             "string",
             "number",
@@ -1699,7 +1699,7 @@
           },
           "format": {
            "title": "ファイルフォーマット",
-           "description": "file format (automatic · keyword)",
+           "description": "file format\n@dataset@directory_list.file_list.format (automatic · keyword)\nMisc: 配列の要素; format = \"binary\" の際は、 zip 形式でdownloadする際にデフォルトで無圧縮zipを行います",
            "type": [
             "string",
             "number",
@@ -1708,7 +1708,7 @@
           },
           "hash": {
            "title": "ファイルハッシュ値(md5)",
-           "description": "file hash (md5) (automatic · keyword)",
+           "description": "file hash (md5)\n@dataset@directory_list.file_list.hash (automatic · keyword)\nMisc: 配列の要素",
            "type": [
             "string",
             "number",
@@ -1717,11 +1717,11 @@
           },
           "time": {
            "title": "ファイル時間",
-           "description": "file time (automatic · date)",
+           "description": "file time\n@dataset@directory_list.file_list.time (automatic · date)\nMisc: 配列の要素",
            "anyOf": [
             {
              "type": "string",
-             "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?(Z|[+-]\\d{2}:?\\d{2})?$"
+             "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])([ T]([01]\\d|2[0-3]):[0-5]\\d(:[0-5]\\d(\\.\\d+)?)?(Z|[+-]([01]\\d|2[0-3]):?[0-5]\\d)?)?$"
             },
             {
              "type": "string"
@@ -1733,7 +1733,7 @@
           },
           "size": {
            "title": "ファイルサイズ",
-           "description": "file size (automatic · long)",
+           "description": "file size\n@dataset@directory_list.file_list.size (automatic · long)\nMisc: 配列の要素",
            "type": [
             "integer",
             "string",
@@ -1742,7 +1742,7 @@
           },
           "uuid_name": {
            "title": "uuid化されたファイルのオブジェクト名",
-           "description": "uuid name for file object (automatic · keyword)",
+           "description": "uuid name for file object\n@dataset@directory_list.file_list.uuid_name (automatic · keyword)\nMisc: 配列の要素",
            "type": [
             "string",
             "number",
@@ -1765,7 +1765,7 @@
      "properties": {
       "agent": {
        "title": "agentバージョン名",
-       "description": "version of agent (automatic · keyword)",
+       "description": "version of agent\n@system@version@agent (automatic · keyword)",
        "examples": [
         "1.0.0"
        ],
@@ -1777,7 +1777,7 @@
       },
       "data_register": {
        "title": "data_registerバージョン名",
-       "description": "version of data_register (automatic · keyword)",
+       "description": "version of data_register\n@system@version@data_register (automatic · keyword)",
        "type": [
         "string",
         "number",
@@ -1786,7 +1786,7 @@
       },
       "metadata": {
        "title": "メタデータバージョン名",
-       "description": "version of metadata (automatic · keyword)",
+       "description": "version of metadata\n@system@version@metadata (automatic · keyword)",
        "type": [
         "string",
         "number",
@@ -1797,7 +1797,7 @@
     },
     "parent_directory": {
      "title": "親ディレクトリ",
-     "description": "parent directory (automatic · keyword)",
+     "description": "parent directory\n@system@parent_directory (automatic · keyword)\nMisc: 検索用ととして内部利用しています",
      "type": [
       "string",
       "number",
@@ -1806,7 +1806,7 @@
     },
     "uuid_register_directory": {
      "title": "ストレージでuuid化された登録ディレクトリ名",
-     "description": "uuid for register directory in storage (automatic · keyword)",
+     "description": "uuid for register directory in storage\n@system@uuid_register_directory (automatic · keyword)",
      "type": [
       "string",
       "number",

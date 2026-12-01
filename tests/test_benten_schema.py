@@ -148,14 +148,15 @@ def test_json_schema_agrees_with_validate():
     import pytest
 
     jsonschema = pytest.importorskip("jsonschema")
-    strict = jsonschema.Draft7Validator(bs.to_json_schema(SCHEMA, strict=True))
-    loose = jsonschema.Draft7Validator(bs.to_json_schema(SCHEMA, strict=False))
+    strict = jsonschema.Draft202012Validator(bs.to_json_schema(SCHEMA, strict=True))
+    loose = jsonschema.Draft202012Validator(bs.to_json_schema(SCHEMA, strict=False))
     md = {**GOOD, "instrument": {"slit": [{"name": "4Dslit"}]}}
     assert not list(strict.iter_errors(md)) and not list(loose.iter_errors(md))
     broken = {
         "enum": lambda m: m["data_info"].__setitem__("access_rights", "public"),
         "type": lambda m: m["facility"]["ring"].__setitem__("energy", "8 GeV"),
         "date": lambda m: m["data_info"]["date"].__setitem__("create_time", "2016-06-24 05:4:00"),
+        "month 13": lambda m: m["data_info"]["date"].__setitem__("create_time", "2016-13-24"),
         "unknown": lambda m: m["data_info"].__setitem__("facilty", 1),
         "required": lambda m: m["data_info"]["identifier"].pop("pid"),
         "required in array": lambda m: m["instrument"]["slit"][0].pop("name"),
@@ -169,6 +170,12 @@ def test_json_schema_agrees_with_validate():
     m = copy.deepcopy(md)
     m["local"]["free"] = {"x": [1]}
     assert not list(strict.iter_errors(m))
+    # written so that editors that only know Draft 7 read it the same way
+    d7 = jsonschema.Draft7Validator({k: v for k, v in bs.to_json_schema(SCHEMA, strict=True).items() if k != "$schema"})
+    assert not list(d7.iter_errors(md))
+    m = copy.deepcopy(md)
+    m["data_info"]["access_rights"] = "public"
+    assert list(d7.iter_errors(m))
 
 
 def test_export_jsonschema_command(tmp_path):
@@ -176,16 +183,80 @@ def test_export_jsonschema_command(tmp_path):
 
     assert bs.main(["export-jsonschema", "-o", str(tmp_path / "s.json")]) == 0
     js = json.loads((tmp_path / "s.json").read_text(encoding="utf-8"))
-    assert js["$schema"].startswith("http://json-schema.org/draft-07")
+    assert js["$schema"] == "https://json-schema.org/draft/2020-12/schema"
     assert js["properties"]["data_info"]["required"]
     assert "local" in js["properties"]
     assert js["title"].startswith("Metadata schema (")
     rights = js["properties"]["data_info"]["properties"]["access_rights"]
     assert rights["title"] == "アクセス権限"                  # the hover heading in editors
-    assert rights["description"] == "access rights (required · keyword)"
+    assert rights["description"].splitlines()[:2] == ["access rights", "@data_info@access_rights (required · keyword)"]
+    assert "Enum: open, close" in rights["description"]
 
 
 def test_bundled_schema_loads():
     schema = bs.load_schema()
     assert "data_info.identifier.pid" in schema["items"]
     assert schema["items"]["instrument.xafs.I2.element[].amp_gain"]["type"] == "double"
+
+
+def test_dates_must_exist_and_be_in_range():
+    def date_probs(v):
+        md = {**GOOD, "data_info": {**GOOD["data_info"], "date": {"create_time": v}}}
+        return [p["detail"] for p in bs.validate(md, SCHEMA) if p["path"] == "data_info.date.create_time"]
+
+    assert date_probs("2023-02-03") == [] and date_probs("2023-02-03 10:30:00") == []
+    assert date_probs("2023-02-03T10:30:00+09:00") == []
+    assert any("存在しない日付" in d for d in date_probs("2023-02-30"))
+    assert any("日付の形でない" in d for d in date_probs("2023-13-45"))
+    assert any("日付の形でない" in d for d in date_probs("2023-02-03 25:00"))
+
+
+def test_load_yaml_reads_like_vscode():
+    import pytest
+
+    pytest.importorskip("yaml")
+    md, lines, dups = bs.load_yaml("a: yes\nb: 0123\nc: 1:30\nd: 2023-02-30\ne: 1e3\nf: true\n")
+    assert md == {"a": "yes", "b": 123, "c": "1:30", "d": "2023-02-30", "e": 1000.0, "f": True}
+    assert lines[("d",)] == 4 and dups == []
+
+
+def test_check_files_reports_duplicates_and_lines(tmp_path):
+    import pytest
+
+    pytest.importorskip("yaml")
+    f = tmp_path / "metadata.all.yml"
+    f.write_text("data_info:\n  identifier:\n    pid: x\n  access_rights: open\n  access_rights: public\n"
+                 "  date:\n    create_time: 2023-02-30\nsample:\n- chemical_formula: 3\n", encoding="utf-8")
+    probs = bs.check_files([f], SCHEMA)
+    got = {(p["kind"], p["path"], p["line"]) for p in probs}
+    assert ("duplicate", "data_info.access_rights", 5) in got
+    assert ("type", "data_info.date.create_time", 7) in got     # read as a string, then found not to exist
+    assert ("type", "sample[].chemical_formula", 9) in got
+    assert not [p for p in probs if p["kind"] == "read"]
+
+
+def test_check_lines_output(tmp_path, capsys):
+    import pytest
+
+    pytest.importorskip("yaml")
+    d = tmp_path / "ds"
+    d.mkdir()
+    (d / "metadata.all.yml").write_text("data_info:\n  access_rights: public\n", encoding="utf-8")
+    assert bs.main(["check", str(tmp_path), "--lines"]) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert any(line.endswith("[enum]") and ":2:1: error: " in line for line in out)
+
+
+def test_lint_finds_schema_mistakes():
+    schema = {"items": {
+        "a.b": {"key": "@a@b", "category": "a", "option": "requird", "type": "double", "example": "x", "enum": []},
+        "a.c": {"key": "@a@c", "category": "a", "option": "optional", "type": "strin", "enum": []},
+        "a.d": {"key": "@a@d", "category": "a", "option": "optional", "type": "keyword", "example": "z",
+                "enum": ["open", "close"]},
+        "a.e": {"key": "@a@e", "category": "a", "option": "optional", "type": "keyword", "enum": []},
+        "a.e.f": {"key": "@a@e@f", "category": "a", "option": "optional", "type": "keyword", "enum": []},
+    }, "duplicates": ["@a@b"]}
+    found = "\n".join(bs.lint(schema))
+    for word in ("重なっている", "'requird'", "'x' が Data type double", "'strin'", "Enum", "@a@e@f"):
+        assert word in found, word
+    assert bs.lint(bs.load_schema(raw=True))     # the bundled BENTEN schema has a few (kept as in the Excel)

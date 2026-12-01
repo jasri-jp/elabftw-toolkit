@@ -112,6 +112,34 @@ ok = all(p["kind"] == "local" for p in problems)     # local 以外が無けれ�
 
 分が 1 桁（`05:4:00`）になっていて、日付の形として読めません。このように、目で見ただけでは気づきにくい誤りを見つけられます。
 
+### YAML の読み方と、`check` だけで分かること
+
+`check` は、YAML を VS Code の YAML 拡張と同じ決まり（YAML 1.2）で読みます。そのため、コマンドと VS Code で判定がそろいます。
+よく使われる PyYAML の `yaml.safe_load`（YAML 1.1）とは、次の値の読み方が違います。
+
+| 書いたもの | `check`・VS Code（YAML 1.2） | `yaml.safe_load`（YAML 1.1） |
+| --- | --- | --- |
+| `create_time: 2023-02-03` | 文字列 `"2023-02-03"`（`"..."` で囲まなくてよい） | 日付の値 |
+| `access_rights: yes`（`no`・`on`・`off` も） | 文字列 `"yes"` | `True` |
+| `name: 0123` | 整数 `123` | `83`（8 進数として読む） |
+| `time: 1:30` | 文字列 `"1:30"` | `90`（60 進数として読む） |
+
+JSON Schema では書けないので VS Code では出ず、`check` だけが指摘するものもあります。
+
+| 指摘 | 例 | 種類 |
+| --- | --- | --- |
+| 存在しない日付 | `2023-02-30`（形は合っている） | `type`（存在しない日付） |
+| 重なったキー | 同じ辞書に `access_rights:` が 2 回。YAML は後のほうだけを読み、前の値は黙って消える | `duplicate` |
+
+`--lines` を付けると、問題を 1 件 1 行で、ファイルと行の番号つきで出します（下の [VS Code のタスク](#5-タスクで-check-を呼ぶ) で使う形）。
+
+```bash
+python -m elabftw_toolkit.benten_schema check <フォルダか metadata.all.yml> --lines
+# C:\…\metadata.all.yml:5:1: error: 重なったキー: data_info.access_rights キー 'access_rights' が重なっている（後のほうだけが読まれる） [duplicate]
+```
+
+Python からは `bs.check_files([...], schema)` で、問題ごとに `file`・`line` が付きます。`bs.load_yaml(text)` で、同じ決まりで YAML を読めます。
+
 ### スキーマの Excel と JSON
 
 スキーマの Excel は、セクションごとのシート（`data_info`・`facility`・`sample`・`measurement`・`instrument`・`dataset`・`system`）に、
@@ -227,7 +255,7 @@ data_info:
 | --- | --- |
 | `Value is not accepted. Valid values: …` | 選択肢に無い値（`enum`） |
 | `Incorrect type. Expected …` | 型の違い（`type`） |
-| `String does not match the pattern …` | 日付の形の違い（`type`。`2016-04-12` か `2016-04-12 01:57:00` の形） |
+| `String does not match the pattern …` | 日付の形の違い（`type`。`2016-04-12` か `2016-04-12 01:57:00` の形。月は 01〜12、時は 00〜23 も確かめる） |
 | `Property … is not allowed.` | スキーマに無いキー（`unknown`）。施設ごとの項目は `local:` の下へ |
 | `Missing property "…".` | 必須の欠け（`required`）。波線は欠けたキーの親（例 `data_info:`）に出る |
 
@@ -239,15 +267,50 @@ data_info:
 
 ![access_rights の値の候補に close と open が出たところ](/screenshots/vscode-yaml-completion.png)
 
+### 5. タスクで check を呼ぶ
+
+JSON Schema では分からない「存在しない日付」と「重なったキー」も VS Code の「問題」の一覧に出すには、`check --lines` をタスクにします。
+作業フォルダの `.vscode/tasks.json` に書き、`Ctrl+Shift+P` →「Tasks: Run Test Task」で動かします。
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "BENTEN: メタデータを確かめる",
+      "type": "process",
+      "command": "C:/Users/<名前>/miniconda3/envs/elabftw/python.exe",
+      "args": ["-m", "elabftw_toolkit.benten_schema", "check", "${workspaceFolder}", "--lines"],
+      "problemMatcher": {
+        "owner": "benten",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+?):(\\d+):(\\d+): (error|warning|info): (.*)$",
+          "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5
+        }
+      },
+      "group": { "kind": "test", "isDefault": true },
+      "presentation": { "reveal": "silent" }
+    }
+  ]
+}
+```
+
+`--schema my_schema.xlsx` を足せば、カスタマイズしたスキーマで確かめます。`local:` の下の項目は info として出ます。
+[MaiML のタスク](/manual/10#vs-code-で確かめる) と同じ形なので、両方を 1 つの `tasks.json` に並べられます。
+
 ### 使い分け
 
 | いつ | 何で | 分かること |
 | --- | --- | --- |
 | 書いている途中 | VS Code（JSON Schema） | その場で 1 ファイルの問題 |
+| 保存したあと | VS Code のタスク（`check --lines`） | 上に加えて、存在しない日付と重なったキー（行の番号つき） |
 | 登録の前・まとめて | `check`（または MCP の `validate_structured_metadata`） | 多くのファイルの問題を種類・項目ごとに集計、Excel の報告、`local` の一覧 |
 
 strict 版は、公開している XAFS 標準試料で `check` と同じ判定になることを確かめています（日付の誤り 1 件だけが出る）。
 ただし、JSON Schema では集計や「`local` として許した項目」の一覧は出せないので、最後は `check` で確かめてください。
+
+JSON Schema は Draft 2020-12 で書いていますが、Draft 7 と意味が同じキーワードだけを使っているので、Draft 7 までしか知らないエディタでも同じに確かめられます。
 
 ## 見本のファイル
 
@@ -291,14 +354,30 @@ BENTEN のスキーマを元に、施設・装置・研究室のデータに合�
    | セクションを足す | シートを足し、1 行目を README 以外のシートと同じ見出しにする（A1 は `Key name`）。シート名がトップのキーになる |
    | 施設ごとの自由な項目 | スキーマに書かず、データの `local:` の下に置く（確かめでは `local` として許す） |
 
-3. 確かめる
+3. スキーマの Excel そのものを確かめる（`lint`）
+
+   ```bash
+   python -m elabftw_toolkit.benten_schema lint my_schema.xlsx
+   ```
+
+   | 指摘 | 例 |
+   | --- | --- |
+   | Key name の重なり | 同じ Key name の行が 2 つ（最初の行だけが使われる） |
+   | 知らない Data type・Option | `strin`、`requird` などの打ち間違い |
+   | 例が型や選択肢に合わない | double の項目の例が `value`、Enum に無い例 |
+   | 値の下にキーがある | keyword の項目の下に、さらに項目を足している |
+
+   同梱の BENTEN スキーマでも 2 件見つかります（`@facility@ring@filling_pattern_mode` の重なりと、`@instrument@monochrometer@section.dwell_time` の例 `value`）。どちらも元の Excel のとおりで、確かめには影響しません。
+   AI に Excel を直してもらったときにも、まずこれを通すと安心です（[17. AI と一緒に作る](/manual/17)）。
+
+4. データを確かめる
 
    ```bash
    python -m elabftw_toolkit.benten_schema check <フォルダか metadata.all.yml> --schema my_schema.xlsx --xlsx 結果.xlsx
    ```
 
-4. VS Code で書きながら確かめるなら JSON Schema も作る（[VS Code で確かめる](#vs-code-で確かめる書いている途中に)）
-5. サーバーや MCP で使うなら JSON にしておく（Excel を読む openpyxl が要らなくなる）
+5. VS Code で書きながら確かめるなら JSON Schema も作る（[VS Code で確かめる](#vs-code-で確かめる書いている途中に)）
+6. サーバーや MCP で使うなら JSON にしておく（Excel を読む openpyxl が要らなくなる）
 
    ```bash
    python -m elabftw_toolkit.benten_schema export-json my_schema.xlsx -o my_schema.json

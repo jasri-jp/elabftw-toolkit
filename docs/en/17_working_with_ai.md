@@ -108,7 +108,7 @@ If you ask the AI to "run the check commands and fix until there are 0 errors an
 Start from the BENTEN schema Excel ([BENTEN metadata and schema](/en/guide/benten-metadata)) and have the AI adapt it to your instrument.
 
 1. Give the AI the Excel and your instrument's fields (your current ELN template or your measurement software's output) and ask which columns to add, remove or rename
-2. Correct the proposal and apply it to the Excel
+2. Correct the proposal and apply it to the Excel, then run `python -m elabftw_toolkit.benten_schema lint my_schema.xlsx` to catch typos in types and options and examples that do not fit
 3. Convert it with `python -m elabftw_toolkit.benten_schema export-jsonschema my_schema.xlsx -o my_metadata.schema.json` and check your metadata with `check`
 4. Decide whether each mismatch is a schema error or a data error
 

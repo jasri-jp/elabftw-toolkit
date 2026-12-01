@@ -111,6 +111,34 @@ Checking the 2,282 published XAFS standards found nothing but `local` items (5 i
 
 The minutes have one digit (`05:4:00`), so the value is not a valid date — the kind of error that is easy to miss by eye.
 
+### How YAML is read, and what only `check` finds
+
+`check` reads YAML the way VS Code's YAML extension does (YAML 1.2), so the command line and the editor agree.
+PyYAML's common `yaml.safe_load` (YAML 1.1) reads these values differently:
+
+| Written | `check`, VS Code (YAML 1.2) | `yaml.safe_load` (YAML 1.1) |
+| --- | --- | --- |
+| `create_time: 2023-02-03` | the string `"2023-02-03"` (no quotes needed) | a date value |
+| `access_rights: yes` (also `no`, `on`, `off`) | the string `"yes"` | `True` |
+| `name: 0123` | the integer `123` | `83` (read as octal) |
+| `time: 1:30` | the string `"1:30"` | `90` (read as base 60) |
+
+Some problems cannot be written in JSON Schema, so VS Code does not show them and only `check` reports them:
+
+| Problem | Example | Kind |
+| --- | --- | --- |
+| A date that does not exist | `2023-02-30` (the shape is right) | `type` (date does not exist) |
+| A key written twice | `access_rights:` twice in one mapping; YAML keeps only the last one and the first value silently disappears | `duplicate` |
+
+With `--lines`, each problem is one line with the file and line number (the form the [VS Code task](#5-calling-check-from-a-task) below reads):
+
+```bash
+python -m elabftw_toolkit.benten_schema check <folder or metadata.all.yml> --lines
+# C:\…\metadata.all.yml:5:1: error: 重なったキー: data_info.access_rights キー 'access_rights' が重なっている（後のほうだけが読まれる） [duplicate]
+```
+
+From Python, `bs.check_files([...], schema)` gives each problem a `file` and a `line`; `bs.load_yaml(text)` reads YAML by the same rules.
+
 ### The schema in Excel and JSON
 
 The schema Excel has one sheet per section (`data_info`, `facility`, `sample`, `measurement`, `instrument`, `dataset`, `system`),
@@ -226,7 +254,7 @@ This is the example `metadata.all.yml` with four deliberate errors: a value not 
 | --- | --- |
 | `Value is not accepted. Valid values: …` | value not among the options (`enum`) |
 | `Incorrect type. Expected …` | wrong type (`type`) |
-| `String does not match the pattern …` | malformed date (`type`; use `2016-04-12` or `2016-04-12 01:57:00`) |
+| `String does not match the pattern …` | malformed date (`type`; use `2016-04-12` or `2016-04-12 01:57:00`; months 01–12 and hours 00–23 are checked too) |
 | `Property … is not allowed.` | key not in the schema (`unknown`); put facility-specific items under `local:` |
 | `Missing property "…".` | required item missing (`required`); the squiggle is on the parent key (e.g. `data_info:`) |
 
@@ -238,15 +266,50 @@ This is the example `metadata.all.yml` with four deliberate errors: a value not 
 
 ![Completion for the value of access_rights shows close and open](/screenshots/vscode-yaml-completion.png)
 
+### 5. Calling check from a task
+
+To get dates that do not exist and keys written twice into VS Code's Problems list as well, run `check --lines` as a task.
+Put this in `.vscode/tasks.json` in your working folder and run it with `Ctrl+Shift+P` → "Tasks: Run Test Task".
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "BENTEN: check metadata",
+      "type": "process",
+      "command": "C:/Users/<name>/miniconda3/envs/elabftw/python.exe",
+      "args": ["-m", "elabftw_toolkit.benten_schema", "check", "${workspaceFolder}", "--lines"],
+      "problemMatcher": {
+        "owner": "benten",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(.+?):(\\d+):(\\d+): (error|warning|info): (.*)$",
+          "file": 1, "line": 2, "column": 3, "severity": 4, "message": 5
+        }
+      },
+      "group": { "kind": "test", "isDefault": true },
+      "presentation": { "reveal": "silent" }
+    }
+  ]
+}
+```
+
+Add `--schema my_schema.xlsx` to check against your customized schema. Items under `local:` show as info.
+It has the same form as the [MaiML task](/en/manual/10#checking-in-vs-code), so both can sit in one `tasks.json`.
+
 ### Which to use when
 
 | When | With | You get |
 | --- | --- | --- |
 | While writing | VS Code (JSON Schema) | Problems in one file, on the spot |
+| After saving | The VS Code task (`check --lines`) | The above plus dates that do not exist and keys written twice (with line numbers) |
 | Before registering, in bulk | `check` (or the MCP tool `validate_structured_metadata`) | Problems across many files grouped by kind and item, an Excel report, the list of `local` items |
 
 The strict schema gives the same results as `check` on the published XAFS standards (only the one date error).
 JSON Schema cannot summarize or list the items allowed as `local`, so do the final check with `check`.
+
+The JSON Schema is written as Draft 2020-12 but uses only keywords that mean the same in Draft 7, so editors that only know Draft 7 check it the same way.
 
 ## Example files
 
@@ -290,14 +353,30 @@ Starting from the BENTEN schema, you can build a schema for your facility, instr
    | Add a section | Add a sheet with the same header row as the others (A1 = `Key name`); the sheet name becomes the top-level key |
    | Free facility-specific items | Leave them out of the schema and put them under `local:` in the data (allowed as `local`) |
 
-3. Check:
+3. Check the schema Excel itself (`lint`):
+
+   ```bash
+   python -m elabftw_toolkit.benten_schema lint my_schema.xlsx
+   ```
+
+   | Finding | Example |
+   | --- | --- |
+   | A Key name used twice | two rows with the same Key name (only the first is used) |
+   | An unknown Data type or Option | typos such as `strin` or `requird` |
+   | An example that does not fit the type or the enum | `value` as the example of a double item, an example not in the Enum |
+   | Keys under a plain value | items added under a keyword item |
+
+   The bundled BENTEN schema has 2 findings (the duplicate `@facility@ring@filling_pattern_mode` and the example `value` of `@instrument@monochrometer@section.dwell_time`). Both are as in the original Excel and do not affect checking.
+   Run this first when an AI has edited your Excel, too ([17. Working with AI](/en/manual/17)).
+
+4. Check your data:
 
    ```bash
    python -m elabftw_toolkit.benten_schema check <folder or metadata.all.yml> --schema my_schema.xlsx --xlsx result.xlsx
    ```
 
-4. To check while writing in VS Code, also make a JSON Schema ([Checking in VS Code](#checking-in-vs-code-while-you-write)).
-5. For servers or MCP, convert it to JSON (no openpyxl needed to read it):
+5. To check while writing in VS Code, also make a JSON Schema ([Checking in VS Code](#checking-in-vs-code-while-you-write)).
+6. For servers or MCP, convert it to JSON (no openpyxl needed to read it):
 
    ```bash
    python -m elabftw_toolkit.benten_schema export-json my_schema.xlsx -o my_schema.json
