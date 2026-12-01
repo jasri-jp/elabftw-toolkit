@@ -61,3 +61,11 @@ features:
     link: /guide/maiml
     linkText: MaiML 連携のしくみ
 ---
+
+## インストール
+
+```bash
+python -m pip install elabftw-toolkit
+```
+
+[PyPI](https://pypi.org/project/elabftw-toolkit/) ・ [GitHub](https://github.com/jasri-jp/elabftw-toolkit) ・ Python 3.10 以上。MaiML・MCP サーバー・BENTEN のメタデータを使う場合は [1. はじめに](/manual/01#インストール) を見てください。

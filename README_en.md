@@ -1,5 +1,7 @@
 # elabftw-toolkit
 
+[![PyPI](https://img.shields.io/pypi/v/elabftw-toolkit)](https://pypi.org/project/elabftw-toolkit/) [![Python](https://img.shields.io/pypi/pyversions/elabftw-toolkit)](https://pypi.org/project/elabftw-toolkit/) [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://jasri-jp.github.io/elabftw-toolkit/) [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/jasri-jp/elabftw-toolkit/blob/main/LICENSE)
+
 An unofficial Python toolkit for working with eLabFTW Experiments and Resources (Database items).
 Common tasks like creating entries from templates, reading and writing fields, attaching files, linking, setting permissions, and locking take just a few lines of code.
 

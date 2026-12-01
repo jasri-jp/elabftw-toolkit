@@ -61,3 +61,11 @@ features:
     link: /en/guide/maiml
     linkText: How MaiML export works
 ---
+
+## Installation
+
+```bash
+python -m pip install elabftw-toolkit
+```
+
+[PyPI](https://pypi.org/project/elabftw-toolkit/) · [GitHub](https://github.com/jasri-jp/elabftw-toolkit) · Python 3.10 or later. For MaiML, the MCP server and BENTEN metadata, see [1. Getting started](/en/manual/01#installation).

@@ -75,10 +75,10 @@ Don't paste it into emails, chats, or Git repositories.
 ### 2. Install the toolkit
 
 ```bash
-git clone <repository-url>
-cd elabftw-toolkit
-python -m pip install -e .
+python -m pip install elabftw-toolkit
 ```
+
+This installs it from [PyPI](https://pypi.org/project/elabftw-toolkit/). For MaiML or the MCP server, add extras such as `"elabftw-toolkit[maiml,mcp]"`.
 
 See [1. Getting started](/en/manual/01) for details.
 

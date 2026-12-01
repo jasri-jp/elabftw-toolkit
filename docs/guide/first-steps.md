@@ -75,10 +75,10 @@ API key を持っている人は、あなたとして eLabFTW を操作できま
 ### 2. toolkit をインストールする
 
 ```bash
-git clone <repository-url>
-cd elabftw-toolkit
-python -m pip install -e .
+python -m pip install elabftw-toolkit
 ```
+
+[PyPI](https://pypi.org/project/elabftw-toolkit/) から入ります。MaiML や MCP サーバーも使うときは `"elabftw-toolkit[maiml,mcp]"` のように付け足します。
 
 詳しくは [1. はじめに](/manual/01) を参照してください。
 
