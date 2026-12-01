@@ -3,6 +3,8 @@
 eLabFTW の実験ノート（Experiment）と Resource / Database item を Python から操作するための、非公式の toolkit です。
 テンプレートからの作成、項目の読み書き、ファイルの添付、リンク、権限、lock などのよくある作業を、短いスクリプトで書けます。
 
+**📖 ドキュメント（利用者ガイド・チートシート・レシピ集）: https://jasri-jp.github.io/elabftw-toolkit/**
+
 [English](README_en.md) ／ [利用者ガイド](docs/ja/01_はじめに.md) ／ [ドキュメントサイト](https://jasri-jp.github.io/elabftw-toolkit/)
 
 > eLabFTW 本体・公式 SDK とは別のプロジェクトです。eLabFTW のバージョンや設定によって動きが変わることがあるので、本番で使う前に検証用の entry で試してください。

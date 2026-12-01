@@ -3,6 +3,8 @@
 An unofficial Python toolkit for working with eLabFTW Experiments and Resources (Database items).
 Common tasks like creating entries from templates, reading and writing fields, attaching files, linking, setting permissions, and locking take just a few lines of code.
 
+**📖 Documentation (user guide, cheat sheet, recipes): https://jasri-jp.github.io/elabftw-toolkit/en/**
+
 [日本語](README.md) / [User guide](docs/en/01_getting_started.md) / [Documentation site](https://jasri-jp.github.io/elabftw-toolkit/en/)
 
 > This project is independent of eLabFTW and its official SDKs. Behavior can vary with your eLabFTW version and settings, so try it on test entries before using it in production.
