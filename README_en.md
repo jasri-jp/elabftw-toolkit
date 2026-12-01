@@ -5,7 +5,7 @@ Common tasks like creating entries from templates, reading and writing fields, a
 
 **📖 Documentation (user guide, cheat sheet, recipes): https://jasri-jp.github.io/elabftw-toolkit/en/**
 
-[日本語](README.md) / [User guide](docs/en/01_getting_started.md) / [Documentation site](https://jasri-jp.github.io/elabftw-toolkit/en/)
+[日本語](https://github.com/jasri-jp/elabftw-toolkit/blob/main/README.md) / [User guide](https://jasri-jp.github.io/elabftw-toolkit/en/manual/01) / [Documentation site](https://jasri-jp.github.io/elabftw-toolkit/en/)
 
 > This project is independent of eLabFTW and its official SDKs. Behavior can vary with your eLabFTW version and settings, so try it on test entries before using it in production.
 
@@ -24,10 +24,18 @@ Common tasks like creating entries from templates, reading and writing fields, a
 Python 3.10 or later is required.
 
 ```bash
+python -m pip install elabftw-toolkit            # basic
+python -m pip install "elabftw-toolkit[maiml]"   # also for MaiML export
+python -m pip install "elabftw-toolkit[mcp]"     # also for the MCP server (Claude Desktop and others)
+python -m pip install "elabftw-toolkit[benten]"  # also for BENTEN metadata (YAML, Excel)
+```
+
+For development (editing the source while using it), clone and use an editable install:
+
+```bash
 git clone https://github.com/jasri-jp/elabftw-toolkit.git
 cd elabftw-toolkit
-python -m pip install -e .            # basic
-python -m pip install -e ".[maiml]"   # also for MaiML export
+python -m pip install -e ".[maiml,mcp,benten]"
 ```
 
 ## Configuration
@@ -41,7 +49,7 @@ ELABFTW_API_KEY="your-api-key"
 
 - To keep your API key in a file, use `ELABFTW_KEY_FILE="/path/to/api_key.txt"` instead of `ELABFTW_API_KEY`.
 - `.env` files aren't loaded automatically. If you use one, call `from dotenv import load_dotenv; load_dotenv()` first.
-- For passing settings as arguments and SSL options, see [1. Getting started](docs/en/01_getting_started.md).
+- For passing settings as arguments and SSL options, see [1. Getting started](https://jasri-jp.github.io/elabftw-toolkit/en/manual/01).
 
 ## Try it in five minutes
 
@@ -82,15 +90,15 @@ Names like `"Sample"`, `"Measurement"`, and `"Measurement test"` are examples. U
 
 | If you want to | Read |
 | --- | --- |
-| Get started | [1. Getting started](docs/en/01_getting_started.md), [12. Troubleshooting](docs/en/12_troubleshooting.md) |
-| Read and find entries | [2. Entries and fields](docs/en/02_entries_and_fields.md), [3. Listing and search](docs/en/03_listing_and_search.md) |
-| Create, attach, and link | [4. Creating entries and templates](docs/en/04_creating_and_templates.md), [5. Files and images](docs/en/05_files_and_images.md), [6. Links and tags](docs/en/06_links_and_tags.md) |
-| Permissions, locks, and body tables | [7. Permissions](docs/en/07_permissions.md), [8. Lock and timestamp](docs/en/08_lock_and_timestamp.md), [9. HTML tables and steps](docs/en/09_html_tables_and_steps.md) |
-| Work in bulk and export | [11. Recipes](docs/en/11_recipes.md), [10. MaiML export](docs/en/10_maiml_export.md) |
-| Write safely | [15. Validation and plans](docs/en/15_validation_and_plans.md) |
-| Look up functions or update old scripts | [14. API reference](docs/en/14_api_reference.md) |
-| Contribute | [13. Testing and development](docs/en/13_testing_and_development.md) |
-| Use it from Claude or other AI assistants, work with AI | [16. MCP server](docs/en/16_mcp_server.md), [17. Working with AI](docs/en/17_working_with_ai.md) |
+| Get started | [1. Getting started](https://jasri-jp.github.io/elabftw-toolkit/en/manual/01), [12. Troubleshooting](https://jasri-jp.github.io/elabftw-toolkit/en/manual/12) |
+| Read and find entries | [2. Entries and fields](https://jasri-jp.github.io/elabftw-toolkit/en/manual/02), [3. Listing and search](https://jasri-jp.github.io/elabftw-toolkit/en/manual/03) |
+| Create, attach, and link | [4. Creating entries and templates](https://jasri-jp.github.io/elabftw-toolkit/en/manual/04), [5. Files and images](https://jasri-jp.github.io/elabftw-toolkit/en/manual/05), [6. Links and tags](https://jasri-jp.github.io/elabftw-toolkit/en/manual/06) |
+| Permissions, locks, and body tables | [7. Permissions](https://jasri-jp.github.io/elabftw-toolkit/en/manual/07), [8. Lock and timestamp](https://jasri-jp.github.io/elabftw-toolkit/en/manual/08), [9. HTML tables and steps](https://jasri-jp.github.io/elabftw-toolkit/en/manual/09) |
+| Work in bulk and export | [11. Recipes](https://jasri-jp.github.io/elabftw-toolkit/en/manual/11), [10. MaiML export](https://jasri-jp.github.io/elabftw-toolkit/en/manual/10) |
+| Write safely | [15. Validation and plans](https://jasri-jp.github.io/elabftw-toolkit/en/manual/15) |
+| Look up functions or update old scripts | [14. API reference](https://jasri-jp.github.io/elabftw-toolkit/en/manual/14) |
+| Contribute | [13. Testing and development](https://jasri-jp.github.io/elabftw-toolkit/en/manual/13) |
+| Use it from Claude or other AI assistants, work with AI | [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16), [17. Working with AI](https://jasri-jp.github.io/elabftw-toolkit/en/manual/17) |
 
 ## Documentation site
 
@@ -126,11 +134,11 @@ python -m pip install -e ".[maiml]" pytest
 pytest    # doesn't connect to eLabFTW
 ```
 
-`tests/live/` contains scripts that write to a real server; `pytest` doesn't run them. See [13. Testing and development](docs/en/13_testing_and_development.md).
+`tests/live/` contains scripts that write to a real server; `pytest` doesn't run them. See [13. Testing and development](https://jasri-jp.github.io/elabftw-toolkit/en/manual/13).
 
 ## License
 
-Apache License 2.0 ([LICENSE](LICENSE))
+Apache License 2.0 ([LICENSE](https://github.com/jasri-jp/elabftw-toolkit/blob/main/LICENSE))
 
 This library is an independent implementation of a helper library for the eLabFTW REST API. It doesn't include, modify, or redistribute eLabFTW's server-side source code. It's meant to be used with `elabapi-python` (MIT License), the Python client for the eLabFTW API.
 

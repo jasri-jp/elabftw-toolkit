@@ -5,7 +5,7 @@ eLabFTW の実験ノート（Experiment）と Resource / Database item を Pytho
 
 **📖 ドキュメント（利用者ガイド・チートシート・レシピ集）: https://jasri-jp.github.io/elabftw-toolkit/**
 
-[English](README_en.md) ／ [利用者ガイド](docs/ja/01_はじめに.md) ／ [ドキュメントサイト](https://jasri-jp.github.io/elabftw-toolkit/)
+[English](https://github.com/jasri-jp/elabftw-toolkit/blob/main/README_en.md) ／ [利用者ガイド](https://jasri-jp.github.io/elabftw-toolkit/manual/01) ／ [ドキュメントサイト](https://jasri-jp.github.io/elabftw-toolkit/)
 
 > eLabFTW 本体・公式 SDK とは別のプロジェクトです。eLabFTW のバージョンや設定によって動きが変わることがあるので、本番で使う前に検証用の entry で試してください。
 
@@ -24,10 +24,18 @@ eLabFTW の実験ノート（Experiment）と Resource / Database item を Pytho
 Python 3.10 以上が必要です。
 
 ```bash
+python -m pip install elabftw-toolkit            # 基本
+python -m pip install "elabftw-toolkit[maiml]"   # MaiML への書き出しも使う場合
+python -m pip install "elabftw-toolkit[mcp]"     # MCP サーバー（Claude Desktop など）も使う場合
+python -m pip install "elabftw-toolkit[benten]"  # BENTEN のメタデータ（YAML・Excel）も扱う場合
+```
+
+開発する場合（ソースを直しながら使う）は、clone して editable install にします。
+
+```bash
 git clone https://github.com/jasri-jp/elabftw-toolkit.git
 cd elabftw-toolkit
-python -m pip install -e .            # 基本
-python -m pip install -e ".[maiml]"   # MaiML への書き出しも使う場合
+python -m pip install -e ".[maiml,mcp,benten]"
 ```
 
 ## 設定
@@ -41,7 +49,7 @@ ELABFTW_API_KEY="your-api-key"
 
 - API key をファイルに置くときは、`ELABFTW_API_KEY` の代わりに `ELABFTW_KEY_FILE="/path/to/api_key.txt"` を使います。
 - `.env` ファイルは自動では読みません。使うときは先に `from dotenv import load_dotenv; load_dotenv()` を呼びます。
-- 引数での指定や SSL の設定は [1. はじめに](docs/ja/01_はじめに.md) を見てください。
+- 引数での指定や SSL の設定は [1. はじめに](https://jasri-jp.github.io/elabftw-toolkit/manual/01) を見てください。
 
 ## 5 分で試す
 
@@ -82,15 +90,15 @@ elab.experiments.entry(exp_id).set_item_field_and_link(
 
 | やりたいこと | ページ |
 | --- | --- |
-| 使い始める | [1. はじめに](docs/ja/01_はじめに.md)、[12. トラブルシューティング](docs/ja/12_トラブルシューティング.md) |
-| 読む・探す | [2. entry と項目](docs/ja/02_entryと項目.md)、[3. 一覧と検索](docs/ja/03_一覧と検索.md) |
-| 作る・添付する・つなぐ | [4. 作成とテンプレート](docs/ja/04_作成とテンプレート.md)、[5. 添付ファイルと画像](docs/ja/05_添付ファイルと画像.md)、[6. リンクとタグ](docs/ja/06_リンクとタグ.md) |
-| 権限・lock・本文の表 | [7. 権限](docs/ja/07_権限.md)、[8. lock とタイムスタンプ](docs/ja/08_lockとタイムスタンプ.md)、[9. HTML の表と Steps](docs/ja/09_HTMLの表とSteps.md) |
-| まとめて処理する・書き出す | [11. よくある作業の手順集](docs/ja/11_よくある作業の手順集.md)、[10. MaiML への書き出し](docs/ja/10_MaiMLへの書き出し.md) |
-| 安全に書き込む | [15. 確かめと計画](docs/ja/15_確かめと計画.md) |
-| 関数を調べる・古いスクリプトを直す | [14. API 一覧](docs/ja/14_API一覧.md) |
-| 開発に参加する | [13. テストと開発](docs/ja/13_テストと開発.md) |
-| Claude などの AI から使う・AI と一緒に作る | [16. MCP サーバー](docs/ja/16_MCPサーバー.md)、[17. AI と一緒に作る](docs/ja/17_AIと一緒に作る.md) |
+| 使い始める | [1. はじめに](https://jasri-jp.github.io/elabftw-toolkit/manual/01)、[12. トラブルシューティング](https://jasri-jp.github.io/elabftw-toolkit/manual/12) |
+| 読む・探す | [2. entry と項目](https://jasri-jp.github.io/elabftw-toolkit/manual/02)、[3. 一覧と検索](https://jasri-jp.github.io/elabftw-toolkit/manual/03) |
+| 作る・添付する・つなぐ | [4. 作成とテンプレート](https://jasri-jp.github.io/elabftw-toolkit/manual/04)、[5. 添付ファイルと画像](https://jasri-jp.github.io/elabftw-toolkit/manual/05)、[6. リンクとタグ](https://jasri-jp.github.io/elabftw-toolkit/manual/06) |
+| 権限・lock・本文の表 | [7. 権限](https://jasri-jp.github.io/elabftw-toolkit/manual/07)、[8. lock とタイムスタンプ](https://jasri-jp.github.io/elabftw-toolkit/manual/08)、[9. HTML の表と Steps](https://jasri-jp.github.io/elabftw-toolkit/manual/09) |
+| まとめて処理する・書き出す | [11. よくある作業の手順集](https://jasri-jp.github.io/elabftw-toolkit/manual/11)、[10. MaiML への書き出し](https://jasri-jp.github.io/elabftw-toolkit/manual/10) |
+| 安全に書き込む | [15. 確かめと計画](https://jasri-jp.github.io/elabftw-toolkit/manual/15) |
+| 関数を調べる・古いスクリプトを直す | [14. API 一覧](https://jasri-jp.github.io/elabftw-toolkit/manual/14) |
+| 開発に参加する | [13. テストと開発](https://jasri-jp.github.io/elabftw-toolkit/manual/13) |
+| Claude などの AI から使う・AI と一緒に作る | [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16)、[17. AI と一緒に作る](https://jasri-jp.github.io/elabftw-toolkit/manual/17) |
 
 ## ドキュメントサイト
 
@@ -125,11 +133,11 @@ python -m pip install -e ".[maiml]" pytest
 pytest    # eLabFTW には接続しない
 ```
 
-`tests/live/` は実サーバーに書き込む確認用スクリプトで、`pytest` では実行しません。詳しくは [13. テストと開発](docs/ja/13_テストと開発.md) を見てください。
+`tests/live/` は実サーバーに書き込む確認用スクリプトで、`pytest` では実行しません。詳しくは [13. テストと開発](https://jasri-jp.github.io/elabftw-toolkit/manual/13) を見てください。
 
 ## ライセンス
 
-Apache License 2.0（[LICENSE](LICENSE)）
+Apache License 2.0（[LICENSE](https://github.com/jasri-jp/elabftw-toolkit/blob/main/LICENSE)）
 
 このライブラリは eLabFTW の REST API を使うための補助ライブラリとして独自に実装したものです。eLabFTW のサーバー側のソースコードは含まず、改変・再配布もしていません。eLabFTW API の Python クライアント `elabapi-python`（MIT License）と組み合わせて使います。
 

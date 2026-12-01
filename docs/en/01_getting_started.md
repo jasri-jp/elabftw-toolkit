@@ -24,6 +24,17 @@ Dependencies are listed in `pyproject.toml` (`elabapi-python`, `pandas`, `python
 ## Installation
 
 ```bash
+python -m pip install elabftw-toolkit            # basic
+python -m pip install "elabftw-toolkit[maiml]"   # also install pymaiml for MaiML export
+python -m pip install "elabftw-toolkit[mcp]"     # also for the MCP server (chapter 16)
+python -m pip install "elabftw-toolkit[benten]"  # also for BENTEN metadata (YAML, Excel)
+```
+
+To pin a version, write `elabftw-toolkit==0.1.1`.
+
+### From source (for development)
+
+```bash
 git clone https://github.com/jasri-jp/elabftw-toolkit.git
 cd elabftw-toolkit
 python -m pip install -e .            # for development (editable install)
@@ -31,12 +42,6 @@ python -m pip install -e ".[maiml]"   # also install pymaiml for MaiML export
 ```
 
 To install it as a plain local package, `python -m pip install .` also works.
-To install without cloning (`@v0.1.0` pins the version):
-
-```bash
-python -m pip install "git+https://github.com/jasri-jp/elabftw-toolkit.git@v0.1.0"
-python -m pip install "elabftw-toolkit[maiml] @ git+https://github.com/jasri-jp/elabftw-toolkit.git@v0.1.0"   # with MaiML
-```
 
 ## Host and key settings
 

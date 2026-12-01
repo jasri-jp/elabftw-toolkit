@@ -1,12 +1,27 @@
 [project]
 name = "elabftw-toolkit"
-version = "0.1.0"
+version = "0.1.1"
 description = "A Python toolkit for automating and standardizing eLabFTW API workflows"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 authors = [
     { name = "Takahiro Matsumoto", email = "matumot@jasri.jp" }
+]
+keywords = ["eLabFTW", "ELN", "electronic lab notebook", "MaiML", "synchrotron", "research data management", "MCP"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Natural Language :: English",
+    "Natural Language :: Japanese",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
 ]
 dependencies = [
     "elabapi-python",
