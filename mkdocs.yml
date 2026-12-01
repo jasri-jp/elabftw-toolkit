@@ -1,0 +1,41 @@
+# docs/ をサイトとして見るための設定（任意）。`pip install mkdocs` のあと `mkdocs serve`。
+site_name: elabftw-toolkit
+docs_dir: docs
+nav:
+  - Home: README.md
+  - 日本語:
+      - 1. はじめに: ja/01_はじめに.md
+      - 2. entry と項目: ja/02_entryと項目.md
+      - 3. 一覧と検索: ja/03_一覧と検索.md
+      - 4. 作成とテンプレート: ja/04_作成とテンプレート.md
+      - 5. 添付ファイルと画像: ja/05_添付ファイルと画像.md
+      - 6. リンクとタグ: ja/06_リンクとタグ.md
+      - 7. 権限: ja/07_権限.md
+      - 8. lock とタイムスタンプ: ja/08_lockとタイムスタンプ.md
+      - 9. HTML の表と Steps: ja/09_HTMLの表とSteps.md
+      - 10. MaiML への書き出し: ja/10_MaiMLへの書き出し.md
+      - 11. よくある作業の手順集: ja/11_よくある作業の手順集.md
+      - 12. トラブルシューティング: ja/12_トラブルシューティング.md
+      - 13. テストと開発: ja/13_テストと開発.md
+      - 14. API 一覧: ja/14_API一覧.md
+      - 15. 確かめと計画: ja/15_確かめと計画.md
+      - 16. MCP サーバー: ja/16_MCPサーバー.md
+      - 17. AI と一緒に作る: ja/17_AIと一緒に作る.md
+  - English:
+      - 1. Getting started: en/01_getting_started.md
+      - 2. Entries and fields: en/02_entries_and_fields.md
+      - 3. Listing and search: en/03_listing_and_search.md
+      - 4. Creating entries and templates: en/04_creating_and_templates.md
+      - 5. Files and images: en/05_files_and_images.md
+      - 6. Links and tags: en/06_links_and_tags.md
+      - 7. Permissions: en/07_permissions.md
+      - 8. Lock and timestamp: en/08_lock_and_timestamp.md
+      - 9. HTML tables and steps: en/09_html_tables_and_steps.md
+      - 10. MaiML export: en/10_maiml_export.md
+      - 11. Recipes: en/11_recipes.md
+      - 12. Troubleshooting: en/12_troubleshooting.md
+      - 13. Testing and development: en/13_testing_and_development.md
+      - 14. API reference: en/14_api_reference.md
+      - 15. Validation and plans: en/15_validation_and_plans.md
+      - 16. MCP server: en/16_mcp_server.md
+      - 17. Working with AI: en/17_working_with_ai.md

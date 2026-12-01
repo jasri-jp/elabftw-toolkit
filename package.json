@@ -1,0 +1,13 @@
+{
+  "name": "elabftw-toolkit-docs",
+  "private": true,
+  "scripts": {
+    "sync": "node scripts/sync-manual.mjs",
+    "dev": "node scripts/sync-manual.mjs && vitepress dev docs",
+    "build": "node scripts/sync-manual.mjs && vitepress build docs",
+    "preview": "vitepress preview docs"
+  },
+  "devDependencies": {
+    "vitepress": "^1.5.0"
+  }
+}

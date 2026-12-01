@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 170" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif">
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#14B8A6"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="760" height="170" rx="16" fill="#F8FAFC"/>
+
+  <rect x="16" y="30" width="128" height="110" rx="12" fill="#ffffff" stroke="#0D9488" stroke-width="2"/>
+  <circle cx="80" cy="30" r="16" fill="#0D9488"/>
+  <text x="80" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">1</text>
+  <text x="80" y="78" text-anchor="middle" font-size="14" font-weight="700" fill="#134E4A">Create an</text>
+  <text x="80" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="#134E4A">API key</text>
+  <text x="80" y="124" text-anchor="middle" font-size="11" fill="#64748B">eLabFTW settings</text>
+  <line x1="146" y1="85" x2="162" y2="85" stroke="#14B8A6" stroke-width="3" marker-end="url(#b)"/>
+
+  <rect x="166" y="30" width="128" height="110" rx="12" fill="#ffffff" stroke="#0D9488" stroke-width="2"/>
+  <circle cx="230" cy="30" r="16" fill="#0D9488"/>
+  <text x="230" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">2</text>
+  <text x="230" y="78" text-anchor="middle" font-size="14" font-weight="700" fill="#134E4A">Install</text>
+  <text x="230" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="#134E4A">the toolkit</text>
+  <text x="230" y="124" text-anchor="middle" font-size="11" fill="#64748B">pip install -e .</text>
+  <line x1="296" y1="85" x2="312" y2="85" stroke="#14B8A6" stroke-width="3" marker-end="url(#b)"/>
+
+  <rect x="316" y="30" width="128" height="110" rx="12" fill="#ffffff" stroke="#0D9488" stroke-width="2"/>
+  <circle cx="380" cy="30" r="16" fill="#0D9488"/>
+  <text x="380" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">3</text>
+  <text x="380" y="78" text-anchor="middle" font-size="14" font-weight="700" fill="#134E4A">Add URL and</text>
+  <text x="380" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="#134E4A">key to .env</text>
+  <text x="380" y="118" text-anchor="middle" font-size="10" fill="#64748B">ELABFTW_HOST_URL</text>
+  <text x="380" y="132" text-anchor="middle" font-size="10" fill="#64748B">ELABFTW_API_KEY</text>
+  <line x1="446" y1="85" x2="462" y2="85" stroke="#14B8A6" stroke-width="3" marker-end="url(#b)"/>
+
+  <rect x="466" y="30" width="128" height="110" rx="12" fill="#ffffff" stroke="#0D9488" stroke-width="2"/>
+  <circle cx="530" cy="30" r="16" fill="#0D9488"/>
+  <text x="530" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">4</text>
+  <text x="530" y="78" text-anchor="middle" font-size="14" font-weight="700" fill="#134E4A">Check the</text>
+  <text x="530" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="#134E4A">connection</text>
+  <text x="530" y="124" text-anchor="middle" font-size="11" fill="#64748B">check_connection()</text>
+  <line x1="596" y1="85" x2="612" y2="85" stroke="#14B8A6" stroke-width="3" marker-end="url(#b)"/>
+
+  <rect x="616" y="30" width="128" height="110" rx="12" fill="#0D9488"/>
+  <circle cx="680" cy="30" r="16" fill="#ffffff" stroke="#0D9488" stroke-width="3"/>
+  <text x="680" y="36" text-anchor="middle" font-size="15" font-weight="700" fill="#0D9488">5</text>
+  <text x="680" y="78" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Your first</text>
+  <text x="680" y="98" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">experiment</text>
+  <text x="680" y="124" text-anchor="middle" font-size="11" fill="#CCFBF1">experiments.init()</text>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" fill="none">
+  <rect x="60" y="40" width="170" height="230" rx="14" fill="#ffffff" stroke="#0D9488" stroke-width="6"/>
+  <rect x="60" y="40" width="28" height="230" rx="10" fill="#0D9488"/>
+  <circle cx="74" cy="80" r="5" fill="#ffffff"/>
+  <circle cx="74" cy="130" r="5" fill="#ffffff"/>
+  <circle cx="74" cy="180" r="5" fill="#ffffff"/>
+  <circle cx="74" cy="230" r="5" fill="#ffffff"/>
+  <rect x="104" y="72" width="104" height="10" rx="5" fill="#0D9488"/>
+  <rect x="104" y="96" width="86" height="8" rx="4" fill="#99F6E4"/>
+  <rect x="104" y="116" width="96" height="8" rx="4" fill="#99F6E4"/>
+  <rect x="104" y="136" width="70" height="8" rx="4" fill="#99F6E4"/>
+  <rect x="104" y="162" width="104" height="56" rx="6" fill="#F0FDFA" stroke="#14B8A6" stroke-width="3"/>
+  <line x1="104" y1="181" x2="208" y2="181" stroke="#14B8A6" stroke-width="2"/>
+  <line x1="104" y1="199" x2="208" y2="199" stroke="#14B8A6" stroke-width="2"/>
+  <line x1="139" y1="162" x2="139" y2="218" stroke="#14B8A6" stroke-width="2"/>
+  <line x1="174" y1="162" x2="174" y2="218" stroke="#14B8A6" stroke-width="2"/>
+  <path d="M232 150 h28 v40 l26 52 a14 14 0 0 1 -12.5 20 h-55 a14 14 0 0 1 -12.5 -20 l26 -52 z" fill="#E0F2FE" stroke="#0284C7" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M222 222 h48 l14 28 a6 6 0 0 1 -5.4 8.6 h-65.2 a6 6 0 0 1 -5.4 -8.6 z" fill="#38BDF8"/>
+  <rect x="228" y="140" width="36" height="12" rx="4" fill="#0284C7"/>
+  <circle cx="240" cy="236" r="5" fill="#ffffff"/>
+  <circle cx="256" cy="246" r="3.5" fill="#ffffff"/>
+  <text x="104" y="250" font-family="monospace" font-size="18" font-weight="700" fill="#0D9488">&gt;_ py</text>
+</svg>

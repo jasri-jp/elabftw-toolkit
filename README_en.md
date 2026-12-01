@@ -1,0 +1,139 @@
+# elabftw-toolkit
+
+An unofficial Python toolkit for working with eLabFTW Experiments and Resources (Database items).
+Common tasks like creating entries from templates, reading and writing fields, attaching files, linking, setting permissions, and locking take just a few lines of code.
+
+[日本語](README.md) / [User guide](docs/en/01_getting_started.md) / [Documentation site](https://jasri-jp.github.io/elabftw-toolkit/en/)
+
+> This project is independent of eLabFTW and its official SDKs. Behavior can vary with your eLabFTW version and settings, so try it on test entries before using it in production.
+
+## What it does
+
+- **Create**: create Experiments and Resources from templates (body, fields, Steps, and permissions carry over)
+- **Read and write**: use field values like a dict, for example `entry.fields["purity"]`
+- **Find**: get lists as a table (DataFrame) or every entry as JSON, search by condition, or look up by title
+- **Attach**: attach files (skipping identical ones), download in bulk, add images to the body, and export as PDF, ELN, or JSON
+- **Link and manage**: links between entries, tags, permissions, locks and timestamps, body tables, and Steps
+- **Write safely**: try changes without writing (dry run), validate with a schema, prevent duplicates, and record who changed what
+- **Export**: export to MaiML (JIS K 0200) (requires an extra install)
+
+## Installation
+
+Python 3.10 or later is required.
+
+```bash
+git clone https://github.com/jasri-jp/elabftw-toolkit.git
+cd elabftw-toolkit
+python -m pip install -e .            # basic
+python -m pip install -e ".[maiml]"   # also for MaiML export
+```
+
+## Configuration
+
+Set your eLabFTW server and API key as environment variables.
+
+```bash
+ELABFTW_HOST_URL="https://your-elabftw.example.jp"
+ELABFTW_API_KEY="your-api-key"
+```
+
+- To keep your API key in a file, use `ELABFTW_KEY_FILE="/path/to/api_key.txt"` instead of `ELABFTW_API_KEY`.
+- `.env` files aren't loaded automatically. If you use one, call `from dotenv import load_dotenv; load_dotenv()` first.
+- For passing settings as arguments and SSL options, see [1. Getting started](docs/en/01_getting_started.md).
+
+## Try it in five minutes
+
+```python
+import elabftw_toolkit
+
+elab = elabftw_toolkit.client("your-team-name")
+
+# Find a sample by title and open it
+sample = elab.items.find("TEST_SAMPLE", category_title="Sample")
+entry = elab.items.entry(sample.id)
+
+# Read and write fields
+print(entry.fields["purity"])
+entry.fields.update({"purity": "99.9%", "form": "powder"})
+
+# Edit a locked entry by unlocking it temporarily (the lock is restored afterwards)
+with entry.unlocked():
+    entry.fields["purity"] = "99.99%"
+
+# Attach a file (skipped if the same file is already there)
+entry.files.upload("coa.pdf")
+
+# Create an Experiment from a template and link it to the sample
+exp_id = elab.experiments.init(
+    title="2026T0001-XAFS-TEST_SAMPLE",
+    template_name="Measurement test",
+    category_id=elab.experiments.categories.id("Measurement"),
+)
+elab.experiments.entry(exp_id).set_item_field_and_link(
+    field_name="sample_id", item_title="TEST_SAMPLE", item_category_title="Sample",
+)
+```
+
+Names like `"Sample"`, `"Measurement"`, and `"Measurement test"` are examples. Use the names set up in your eLabFTW.
+
+## User guide
+
+| If you want to | Read |
+| --- | --- |
+| Get started | [1. Getting started](docs/en/01_getting_started.md), [12. Troubleshooting](docs/en/12_troubleshooting.md) |
+| Read and find entries | [2. Entries and fields](docs/en/02_entries_and_fields.md), [3. Listing and search](docs/en/03_listing_and_search.md) |
+| Create, attach, and link | [4. Creating entries and templates](docs/en/04_creating_and_templates.md), [5. Files and images](docs/en/05_files_and_images.md), [6. Links and tags](docs/en/06_links_and_tags.md) |
+| Permissions, locks, and body tables | [7. Permissions](docs/en/07_permissions.md), [8. Lock and timestamp](docs/en/08_lock_and_timestamp.md), [9. HTML tables and steps](docs/en/09_html_tables_and_steps.md) |
+| Work in bulk and export | [11. Recipes](docs/en/11_recipes.md), [10. MaiML export](docs/en/10_maiml_export.md) |
+| Write safely | [15. Validation and plans](docs/en/15_validation_and_plans.md) |
+| Look up functions or update old scripts | [14. API reference](docs/en/14_api_reference.md) |
+| Contribute | [13. Testing and development](docs/en/13_testing_and_development.md) |
+| Use it from Claude or other AI assistants, work with AI | [16. MCP server](docs/en/16_mcp_server.md), [17. Working with AI](docs/en/17_working_with_ai.md) |
+
+## Documentation site
+
+Published at **https://jasri-jp.github.io/elabftw-toolkit/en/** (rebuilt by GitHub Actions on every push to `main`; `.github/workflows/docs.yml`).
+
+The same guide can be read in a browser together with an introduction for new users, a cheat sheet, and recipes
+([VitePress](https://vitepress.dev/); needs [Node.js](https://nodejs.org/)).
+
+```bash
+npm install
+npm run dev      # import the guide and open http://localhost:5173
+npm run build    # write HTML to docs/.vitepress/dist/
+```
+
+On Windows, **double-click `docs_preview.bat`**: it imports the guide and opens it in your browser (needs Node.js).
+To work inside sync folders such as Google Drive, it copies the site to `%USERPROFILE%\.cache\elabftw-toolkit-docs` and runs it there
+(the first run installs VitePress and takes a little longer). After editing the sources, double-click it again.
+
+| Content | Location |
+| --- | --- |
+| User guide sources (Japanese, English) | `docs/ja`, `docs/en` (chapter order in `mkdocs.yml`) |
+| Top page, first steps, cheat sheet, recipes | `docs/index.md`, `docs/guide/`, `docs/recipes/`, `docs/en/index.md`, `docs/en/guide/` |
+| Figures and images | `docs/public/` |
+| Site configuration | `docs/.vitepress/` |
+
+`scripts/sync-manual.mjs` copies the sources to chapter-number URLs (`/manual/04`, `/en/manual/04`) and places the files in `examples/` for download (both are generated and not committed).
+Inside a sync folder such as Google Drive, `node_modules` links cannot be created and `npm run dev` / `build` fail; use `docs_preview.bat` or copy the project outside the sync folder.
+
+## Tests
+
+```bash
+python -m pip install -e ".[maiml]" pytest
+pytest    # doesn't connect to eLabFTW
+```
+
+`tests/live/` contains scripts that write to a real server; `pytest` doesn't run them. See [13. Testing and development](docs/en/13_testing_and_development.md).
+
+## License
+
+Apache License 2.0 ([LICENSE](LICENSE))
+
+This library is an independent implementation of a helper library for the eLabFTW REST API. It doesn't include, modify, or redistribute eLabFTW's server-side source code. It's meant to be used with `elabapi-python` (MIT License), the Python client for the eLabFTW API.
+
+In designing this library and its usage examples, we referred to NAIST's eLabFTW-related repository [naist-eln/eln](https://github.com/naist-eln/eln), but this library doesn't copy its code as-is. Note that the `API/` directory of the NAIST repository contains a license file for the GNU Affero General Public License v3.0 (AGPL-3.0).
+
+---
+
+Copyright 2026 Japan Synchrotron Radiation Research Institute (JASRI) and Takahiro Matsumoto

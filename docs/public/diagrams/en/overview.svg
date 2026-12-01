@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 230" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#0D9488"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="760" height="230" rx="16" fill="#F8FAFC"/>
+
+  <rect x="20" y="55" width="160" height="120" rx="12" fill="#ffffff" stroke="#94A3B8" stroke-width="2"/>
+  <text x="100" y="95" text-anchor="middle" font-size="15" font-weight="700" fill="#334155">Your</text>
+  <text x="100" y="117" text-anchor="middle" font-size="15" font-weight="700" fill="#334155">Python script</text>
+  <text x="100" y="147" text-anchor="middle" font-size="12" fill="#64748B">Jupyter / .py</text>
+
+  <line x1="184" y1="115" x2="222" y2="115" stroke="#0D9488" stroke-width="3" marker-end="url(#a)"/>
+
+  <rect x="226" y="45" width="170" height="140" rx="12" fill="#0D9488"/>
+  <text x="311" y="95" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">elabftw-toolkit</text>
+  <text x="311" y="122" text-anchor="middle" font-size="12" fill="#CCFBF1">Tedious API calls</text>
+  <text x="311" y="140" text-anchor="middle" font-size="12" fill="#CCFBF1">become one-liners</text>
+  <text x="311" y="168" text-anchor="middle" font-size="11" fill="#99F6E4">import elabftw_toolkit</text>
+
+  <line x1="400" y1="115" x2="438" y2="115" stroke="#0D9488" stroke-width="3" marker-end="url(#a)"/>
+
+  <rect x="442" y="65" width="110" height="100" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
+  <text x="497" y="105" text-anchor="middle" font-size="14" font-weight="700" fill="#075985">eLabFTW</text>
+  <text x="497" y="125" text-anchor="middle" font-size="14" font-weight="700" fill="#075985">API v2</text>
+  <text x="497" y="148" text-anchor="middle" font-size="11" fill="#0369A1">API key auth</text>
+
+  <line x1="556" y1="115" x2="594" y2="115" stroke="#0284C7" stroke-width="3" marker-end="url(#a)"/>
+
+  <rect x="598" y="30" width="142" height="170" rx="12" fill="#ffffff" stroke="#0284C7" stroke-width="2"/>
+  <text x="669" y="58" text-anchor="middle" font-size="14" font-weight="700" fill="#075985">eLabFTW server</text>
+  <rect x="612" y="72" width="114" height="34" rx="8" fill="#F0FDFA" stroke="#14B8A6"/>
+  <text x="669" y="94" text-anchor="middle" font-size="12" fill="#115E59">Experiments</text>
+  <rect x="612" y="114" width="114" height="34" rx="8" fill="#F0FDFA" stroke="#14B8A6"/>
+  <text x="669" y="136" text-anchor="middle" font-size="12" fill="#115E59">Resources</text>
+  <rect x="612" y="156" width="114" height="34" rx="8" fill="#F0FDFA" stroke="#14B8A6"/>
+  <text x="669" y="178" text-anchor="middle" font-size="12" fill="#115E59">Files and images</text>
+</svg>

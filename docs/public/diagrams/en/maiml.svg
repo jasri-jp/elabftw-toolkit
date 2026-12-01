@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 470" font-family="'Segoe UI','Helvetica Neue',Arial,sans-serif">
+  <defs>
+    <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#64748B"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="760" height="470" rx="16" fill="#F8FAFC"/>
+
+  <text x="110" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#0F766E">eLabFTW (source of truth)</text>
+  <text x="380" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#334155">elabftw_toolkit.maiml</text>
+  <text x="650" y="30" text-anchor="middle" font-size="14" font-weight="700" fill="#5B21B6">MaiML (for exchange)</text>
+
+  <rect x="20" y="46" width="180" height="70" rx="10" fill="#ffffff" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="110" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">Facility, instrument</text>
+  <text x="110" y="94" text-anchor="middle" font-size="11" fill="#64748B">set in your script</text>
+
+  <rect x="20" y="128" width="180" height="70" rx="10" fill="#ffffff" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="110" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">Measurement steps</text>
+  <text x="110" y="176" text-anchor="middle" font-size="11" fill="#64748B">sample → measure → spectrum</text>
+
+  <rect x="20" y="210" width="180" height="80" rx="10" fill="#F0FDFA" stroke="#0D9488" stroke-width="2"/>
+  <text x="110" y="234" text-anchor="middle" font-size="13" font-weight="700" fill="#115E59">Sample fields</text>
+  <text x="110" y="254" text-anchor="middle" font-size="11" fill="#0F766E">extra_fields of a Resource</text>
+  <text x="110" y="270" text-anchor="middle" font-size="11" fill="#0F766E">or Experiment (formula, mass)</text>
+
+  <rect x="20" y="302" width="180" height="70" rx="10" fill="#F0FDFA" stroke="#0D9488" stroke-width="2"/>
+  <text x="110" y="328" text-anchor="middle" font-size="13" font-weight="700" fill="#115E59">Attached files</text>
+  <text x="110" y="350" text-anchor="middle" font-size="11" fill="#0F766E">spectra (with SHA-256)</text>
+
+  <rect x="20" y="384" width="180" height="40" rx="10" fill="#F0FDFA" stroke="#0D9488" stroke-width="2"/>
+  <text x="110" y="409" text-anchor="middle" font-size="13" font-weight="700" fill="#115E59">Entry IDs</text>
+
+  <rect x="270" y="46" width="220" height="70" rx="10" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+  <text x="380" y="76" text-anchor="middle" font-size="12" fill="#334155" font-family="Consolas,monospace">b.document(...)</text>
+  <text x="380" y="98" text-anchor="middle" font-size="11" fill="#64748B">document information</text>
+
+  <rect x="270" y="128" width="220" height="70" rx="10" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+  <text x="380" y="156" text-anchor="middle" font-size="12" fill="#334155" font-family="Consolas,monospace">b.flow(...) / b.method(...)</text>
+  <text x="380" y="178" text-anchor="middle" font-size="11" fill="#64748B">step flow (PNML) and templates</text>
+
+  <rect x="270" y="210" width="220" height="80" rx="10" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+  <text x="380" y="234" text-anchor="middle" font-size="12" fill="#334155" font-family="Consolas,monospace">FieldMap (mapping table)</text>
+  <text x="380" y="254" text-anchor="middle" font-size="12" fill="#334155" font-family="Consolas,monospace">props_from_fields(...)</text>
+  <text x="380" y="276" text-anchor="middle" font-size="12" fill="#334155" font-family="Consolas,monospace">b.material(...)</text>
+
+  <rect x="270" y="302" width="220" height="70" rx="10" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+  <text x="380" y="328" text-anchor="middle" font-size="12" fill="#334155" font-family="Consolas,monospace">insertions_from_uploads(...)</text>
+  <text x="380" y="350" text-anchor="middle" font-size="12" fill="#334155" font-family="Consolas,monospace">b.result(...)</text>
+
+  <rect x="270" y="384" width="220" height="40" rx="10" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+  <text x="380" y="409" text-anchor="middle" font-size="12" fill="#334155" font-family="Consolas,monospace">stable_uuid(...)</text>
+
+  <line x1="202" y1="81" x2="266" y2="81" stroke="#64748B" stroke-width="2" marker-end="url(#m)"/>
+  <line x1="202" y1="163" x2="266" y2="163" stroke="#64748B" stroke-width="2" marker-end="url(#m)"/>
+  <line x1="202" y1="250" x2="266" y2="250" stroke="#64748B" stroke-width="2" marker-end="url(#m)"/>
+  <line x1="202" y1="337" x2="266" y2="337" stroke="#64748B" stroke-width="2" marker-end="url(#m)"/>
+  <line x1="202" y1="404" x2="266" y2="404" stroke="#64748B" stroke-width="2" marker-end="url(#m)"/>
+
+  <rect x="560" y="46" width="180" height="70" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+  <text x="650" y="76" text-anchor="middle" font-size="14" font-weight="700" fill="#4C1D95">document</text>
+  <text x="650" y="98" text-anchor="middle" font-size="11" fill="#5B21B6">who, with what instrument</text>
+
+  <rect x="560" y="128" width="180" height="70" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+  <text x="650" y="158" text-anchor="middle" font-size="14" font-weight="700" fill="#4C1D95">protocol</text>
+  <text x="650" y="180" text-anchor="middle" font-size="11" fill="#5B21B6">which steps</text>
+
+  <rect x="560" y="210" width="180" height="162" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+  <text x="650" y="236" text-anchor="middle" font-size="14" font-weight="700" fill="#4C1D95">data</text>
+  <text x="650" y="256" text-anchor="middle" font-size="11" fill="#5B21B6">what was measured, what came out</text>
+  <rect x="578" y="268" width="144" height="34" rx="6" fill="#ffffff" stroke="#A78BFA"/>
+  <text x="650" y="290" text-anchor="middle" font-size="12" fill="#4C1D95">material (sample)</text>
+  <rect x="578" y="320" width="144" height="34" rx="6" fill="#ffffff" stroke="#A78BFA"/>
+  <text x="650" y="342" text-anchor="middle" font-size="12" fill="#4C1D95">result</text>
+
+  <rect x="560" y="384" width="180" height="40" rx="10" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2"/>
+  <text x="650" y="409" text-anchor="middle" font-size="12" fill="#4C1D95">uuid of each element</text>
+
+  <line x1="492" y1="81" x2="556" y2="81" stroke="#64748B" stroke-width="2" marker-end="url(#m)"/>
+  <line x1="492" y1="163" x2="556" y2="163" stroke="#64748B" stroke-width="2" marker-end="url(#m)"/>
+  <line x1="492" y1="285" x2="574" y2="285" stroke="#64748B" stroke-width="2" marker-end="url(#m)"/>
+  <line x1="492" y1="337" x2="574" y2="337" stroke="#64748B" stroke-width="2" marker-end="url(#m)"/>
+  <line x1="492" y1="404" x2="556" y2="404" stroke="#64748B" stroke-width="2" marker-end="url(#m)"/>
+
+  <rect x="20" y="436" width="720" height="26" rx="8" fill="#334155"/>
+  <text x="380" y="454" text-anchor="middle" font-size="12" fill="#ffffff">Add the step record (eventLog) with b.event(...) → b.build() → write and validate with dump_and_validate() → attach the .maiml to the entry</text>
+</svg>

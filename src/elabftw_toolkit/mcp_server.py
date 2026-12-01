@@ -1,0 +1,485 @@
+"""MCP server for eLabFTW: expose eLabFTW as MCP tools for AI assistants.
+
+Start:
+    python -m elabftw_toolkit.mcp_server      (or the console script: elabftw-mcp)
+
+Required environment variables:
+    ELABFTW_HOST_URL   – eLabFTW server URL, e.g. https://eln.example.org
+    ELABFTW_API_KEY    – API key (or ELABFTW_KEY_FILE pointing to a key file)
+    ELABFTW_TEAM       – team name (must match the team in eLabFTW)
+
+Optional:
+    ELABFTW_SCHEMA     – ELN schema (.xlsx / .json) used by validate_entry
+    ELABFTW_SM_SCHEMA  – structured-metadata schema (.json / .xlsx) used by validate_structured_metadata
+                         (default: the bundled BENTEN schema, see benten_schema.py)
+    ELABFTW_READ_ONLY  – "1" disables all write tools
+    ELABFTW_MCP_USER   – name written as "担当者" in change records (reason=...)
+
+To build a server for a specific site (fixed host, key file, extra instructions), call
+build_server(name=..., client=..., instructions=...) and run the returned server.
+"""
+from __future__ import annotations
+
+import contextlib
+import json
+import os
+import sys
+from collections.abc import Callable, Iterable
+from pathlib import Path
+from typing import Any
+
+try:
+    from mcp.server.fastmcp import FastMCP
+except ImportError:
+    try:
+        from mcp.server.mcpserver import MCPServer as FastMCP  # mcp 2.x renamed FastMCP
+    except ImportError as exc:
+        raise ImportError(
+            "The 'mcp' package is required for the MCP server. "
+            "Install it with: pip install 'elabftw-toolkit[mcp]'"
+        ) from exc
+
+__all__ = ["build_server", "main", "mcp"]
+
+BASE_INSTRUCTIONS = (
+    "Tools for reading and writing an eLabFTW electronic lab notebook. "
+    "kind is 'items' (resources / database) or 'experiments'; their IDs are separate number series. "
+    "Use list_categories / list_entries to find entries and get_entry for details. "
+    "validate_entry checks extra fields against an ELN schema; get_structured_metadata / "
+    "validate_structured_metadata read and check the structured metadata (e.g. metadata.all.yml). "
+    "Write tools change the ELN permanently: call them with dry_run=true first and show the planned "
+    "changes to the user, and pass reason=... so the change is recorded as a comment on the entry. "
+    "Locked entries need unlock=true (the lock is restored afterwards)."
+)
+
+
+def _j(obj: Any) -> str:
+    return json.dumps(obj, ensure_ascii=False, default=str)
+
+
+def _norm(kind: str) -> str:
+    k = kind.strip().lower()
+    if k in ("experiment", "experiments", "exp", "exps"):
+        return "experiments"
+    if k in ("item", "items", "resource", "resources", "database"):
+        return "items"
+    raise ValueError(f"kind must be 'experiments' or 'items', got {kind!r}")
+
+
+def _tags(raw: dict) -> list[str]:
+    tags = raw.get("tags") or ""
+    if isinstance(tags, list):  # some versions return [{"tag": ...}]
+        return [t.get("tag") if isinstance(t, dict) else str(t) for t in tags]
+    return [t for t in str(tags).split("|") if t]
+
+
+def _link_id(lk: dict) -> int | None:
+    v = lk.get("entityid") or lk.get("itemid") or lk.get("id")
+    return int(v) if v else None
+
+
+def _default_client():
+    from elabftw_toolkit.client import client
+
+    return client(team_name=os.environ["ELABFTW_TEAM"])
+
+
+def build_server(
+    *,
+    name: str = "elabftw",
+    client: Callable[[], Any] | None = None,
+    instructions: str = "",
+    read_only: bool | None = None,
+    on_write: Callable[[str, int], None] | None = None,
+    protected_tags: Iterable[str] = (),
+) -> FastMCP:
+    """Build the MCP server.
+
+    client       – zero-argument callable returning an elabftw_toolkit client (default: from env vars).
+    instructions – site-specific text appended to the generic instructions (categories, tags, statuses...).
+    read_only    – disable write tools (default: ELABFTW_READ_ONLY=1).
+    on_write     – called as on_write(kind, entry_id) after each write (e.g. to refresh a search cache).
+                   Add site-specific tools to the returned server with @server.tool().
+    protected_tags – tags that only people may set (e.g. a publication flag); add_tags / create_entry refuse them.
+    """
+    make_client = client or _default_client
+    protected = set(protected_tags)
+
+    def check_tags(tags) -> None:
+        bad = sorted(protected.intersection(tags or ()))
+        if bad:
+            raise PermissionError(f"These tags can only be set by a person, not through MCP: {', '.join(bad)}")
+
+    def wrote(kind: str, entry_id: int) -> None:
+        if on_write is not None:
+            on_write(kind, int(entry_id))
+    if read_only is None:
+        read_only = os.environ.get("ELABFTW_READ_ONLY", "").strip() == "1"
+    state: dict[str, Any] = {"elab": None, "schema": None, "schema_path": os.environ.get("ELABFTW_SCHEMA") or None}
+
+    server = FastMCP(name, instructions=BASE_INSTRUCTIONS + ("\n\n" + instructions if instructions else ""))
+
+    def elab():
+        if state["elab"] is None:
+            # stdout carries the MCP messages; the client's connection check prints, so send it to stderr
+            with contextlib.redirect_stdout(sys.stderr):
+                state["elab"] = make_client()
+        return state["elab"]
+
+    def guard_write():
+        if read_only:
+            raise RuntimeError("Read-only mode (ELABFTW_READ_ONLY=1): write tools are disabled.")
+
+    def record(reason: str | None):
+        if not reason:
+            return None
+        from elabftw_toolkit.record import ChangeRecord
+
+        return ChangeRecord(by=os.environ.get("ELABFTW_MCP_USER", ""), reason=reason, extra={"経由": "MCP"})
+
+    def write(kind: str, entry_id: int, op: Callable, *, dry_run: bool, reason: str | None,
+              unlock: bool, done: dict) -> str:
+        """Run op(entry, dry_run=..., record=...) — as a plan if dry_run, unlocked if asked."""
+        if not dry_run:
+            guard_write()
+        ent = elab().entry(_norm(kind), entry_id)
+        if dry_run:
+            plan = op(ent, dry_run=True, record=None)
+            return _j({"dry_run": True, "changes": plan.to_records(), "summary": str(plan)})
+        if unlock:
+            with ent.unlocked():
+                op(ent, dry_run=False, record=record(reason))
+        else:
+            op(ent, dry_run=False, record=record(reason))
+        wrote(ent.kind, entry_id)
+        return _j({**done, "entry_id": entry_id, "recorded": bool(reason)})
+
+    # ── Read tools ────────────────────────────────────────────────────────────
+
+    @server.tool()
+    def list_categories(kind: str = "items") -> str:
+        """List the categories available for items (resources) or experiments.
+
+        Returns: JSON array of {id, title}.
+        """
+        e = elab()
+        ns = e.experiments if _norm(kind) == "experiments" else e.items
+        df = ns.categories.list()
+        return _j(df[[c for c in ("id", "title") if c in df.columns]].to_dict(orient="records"))
+
+    @server.tool()
+    def list_entries(kind: str = "items", category_title: str | None = None, q: str | None = None,
+                     limit: int = 50, offset: int = 0) -> str:
+        """Search entries.
+
+        Args:
+            kind:           "items" or "experiments".
+            category_title: only this category (exact name).
+            q:              full-text keyword search.
+            limit:          maximum number of results (max 200).
+            offset:         skip this many results (for paging).
+
+        Returns: JSON array of {id, title, category_title, tags, locked, modified_at}.
+        """
+        e = elab()
+        kind = _norm(kind)
+        params: dict[str, Any] = {"limit": max(1, min(limit, 200)), "offset": max(0, offset)}
+        if q:
+            params["q"] = q
+        if category_title:
+            ns = e.experiments if kind == "experiments" else e.items
+            params["cat"] = ns.categories.id(category_title)
+        rows = e.get(f"/{kind}", **params) or []
+        if category_title:
+            rows = [r for r in rows if (r.get("category_title") or "") == category_title]
+        return _j([{"id": r.get("id"), "title": r.get("title"), "category_title": r.get("category_title"),
+                    "tags": _tags(r), "locked": bool(r.get("locked")), "modified_at": r.get("modified_at")}
+                   for r in rows])
+
+    @server.tool()
+    def get_entry(kind: str, entry_id: int) -> str:
+        """Get one entry: extra fields, tags, links, uploads, status, lock state.
+
+        Returns: JSON {id, title, category_title, status, locked, extra_fields {name: value}, tags,
+                 items_links, experiments_links, uploads, has_structured_metadata}.
+        """
+        from elabftw_toolkit.fields import extra_fields, metadata_of
+
+        kind = _norm(kind)
+        raw = elab().get(f"/{kind}/{entry_id}")
+
+        def links(key):
+            return [{"id": _link_id(lk), "title": lk.get("title"), "category": lk.get("category_title")}
+                    for lk in raw.get(key) or []]
+
+        return _j({
+            "id": raw.get("id"), "title": raw.get("title"), "category_title": raw.get("category_title"),
+            "status": raw.get("status_title"), "locked": bool(raw.get("locked")),
+            "created_at": raw.get("created_at"), "modified_at": raw.get("modified_at"),
+            "extra_fields": extra_fields(raw), "tags": _tags(raw),
+            "items_links": links("items_links"), "experiments_links": links("experiments_links"),
+            "uploads": [{"id": u.get("id"), "real_name": u.get("real_name"), "comment": u.get("comment")}
+                        for u in raw.get("uploads") or []],
+            "has_structured_metadata": bool(metadata_of(raw).get("structured_metadata")),
+        })
+
+    @server.tool()
+    def load_schema(path: str) -> str:
+        """Load an ELN schema (.xlsx or .json) for validate_entry and show its categories and fields."""
+        from elabftw_toolkit.schema import Schema
+
+        state["schema"] = Schema.load(path)
+        state["schema_path"] = path
+        s = state["schema"]
+        out = {}
+        for cname in s.categories:
+            cat = s.category(cname)
+            out[cname] = {"kind": cat.kind, "category": cat.category, "fields": {
+                fn: {"required": f.required, "type": f.type, "unit": f.unit or None, "enum": f.enum or None,
+                     "target_category": f.target_category or None, "rules": f.rules or None}
+                for fn, f in cat.fields.items()}}
+        return _j(out)
+
+    @server.tool()
+    def validate_entry(kind: str, entry_id: int, schema_path: str | None = None) -> str:
+        """Check an entry's extra fields against the ELN schema (load_schema / ELABFTW_SCHEMA / schema_path).
+
+        Returns: JSON {ok, category, issues: [{field, kind, severity, message}]}.
+        """
+        from elabftw_toolkit.fields import extra_fields
+        from elabftw_toolkit.schema import Schema
+
+        if schema_path:
+            s = Schema.load(schema_path)
+        else:
+            if state["schema"] is None and state["schema_path"]:
+                state["schema"] = Schema.load(state["schema_path"])
+            s = state["schema"]
+        if s is None:
+            return _j({"error": "No ELN schema loaded. Call load_schema() first or set ELABFTW_SCHEMA."})
+        raw = elab().get(f"/{_norm(kind)}/{entry_id}")
+        category = raw.get("category_title")
+        try:
+            result = s.validate(extra_fields(raw), category)
+        except KeyError:
+            return _j({"error": f"Category {category!r} is not in the schema."})
+        return _j({"ok": result.ok, "category": category, "issues": [
+            {"field": i.field, "kind": i.kind, "severity": i.severity, "message": i.message} for i in result]})
+
+    @server.tool()
+    def get_structured_metadata(kind: str, entry_id: int) -> str:
+        """Get the entry's structured metadata (e.g. the content of metadata.all.yml).
+
+        Returned in two forms:
+          structured – the nested JSON object
+          flat       – [{key, value}] with "@" keys: {"data_info": {"facility": "SPring-8"}} →
+                       "@data_info@facility"; array elements use ".0", ".1": "@sample.0@chemical_formula"
+        """
+        from elabftw_toolkit.benten_schema import flatten_at
+
+        sm = elab().entry(_norm(kind), entry_id).metadata.structured()
+        if not sm:
+            return _j({"structured": {}, "flat": [], "note": "This entry has no structured metadata."})
+        return _j({"structured": sm, "flat": [{"key": k, "value": v} for k, v in flatten_at(sm)]})
+
+    @server.tool()
+    def read_maiml(kind: str, entry_id: int, file_name: str | None = None) -> str:
+        """Read a MaiML file attached to the entry and summarize it.
+
+        file_name: which attachment (default: the only / first *.maiml file).
+        Returns: JSON {file, document {uuid, name, parents...}, methods, materials, conditions,
+                 results (with insertions: the files the MaiML points to, with SHA-256), events}.
+        """
+        import tempfile
+
+        from elabftw_toolkit import maiml
+
+        ent = elab().entry(_norm(kind), entry_id)
+        ups = [u for u in ent.raw().get("uploads") or []
+               if (u.get("real_name") == file_name if file_name else str(u.get("real_name", "")).lower().endswith(".maiml"))]
+        if not ups:
+            return _j({"error": f"No {'file ' + file_name if file_name else 'MaiML file'} attached to this entry."})
+        up = ups[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = ent.files.download(up["id"], Path(tmp) / "doc.maiml")
+            summary = maiml.read(Path(path))
+        others = [u.get("real_name") for u in ups[1:]]
+        return _j({"file": up.get("real_name"), **summary, **({"other_maiml_files": others} if others else {})})
+
+    @server.tool()
+    def validate_structured_metadata(kind: str | None = None, entry_id: int | None = None,
+                                     structured_metadata: dict | None = None,
+                                     schema_path: str | None = None) -> str:
+        """Check structured metadata against a metadata schema (default: the bundled BENTEN schema).
+
+        Pass kind + entry_id to check an entry, or structured_metadata to check a dict before writing it.
+        schema_path (or ELABFTW_SM_SCHEMA) selects another schema in the same format (.json / .xlsx).
+
+        Problem kinds: unknown (key not in the schema), local (under "local:", allowed), required,
+        type, enum, array. ok is true when there is nothing but "local".
+
+        Returns: JSON {ok, schema, counts {kind: n}, problems: [{kind, path, key, value, detail}]}.
+        """
+        from elabftw_toolkit import benten_schema as bs
+
+        if structured_metadata is None:
+            if kind is None or entry_id is None:
+                return _j({"error": "Pass kind and entry_id, or structured_metadata."})
+            structured_metadata = elab().entry(_norm(kind), entry_id).metadata.structured()
+            if not structured_metadata:
+                return _j({"error": "This entry has no structured metadata."})
+        schema = bs.load_schema(schema_path or os.environ.get("ELABFTW_SM_SCHEMA") or None)
+        problems = bs.validate(structured_metadata, schema)
+        counts: dict[str, int] = {}
+        for p in problems:
+            counts[p["kind"]] = counts.get(p["kind"], 0) + 1
+        return _j({"ok": all(p["kind"] == "local" for p in problems), "schema": schema.get("source", ""),
+                   "counts": counts, "problems": problems})
+
+    # ── Write tools ───────────────────────────────────────────────────────────
+
+    @server.tool()
+    def create_entry(kind: str, category_title: str, title: str, fields: dict[str, str] | None = None,
+                     tags: list[str] | None = None, dry_run: bool = False, reason: str | None = None) -> str:
+        """Create an entry in a category (template values are cleared; fields fill extra fields).
+
+        Returns: JSON {id, url}, or the planned changes when dry_run=true.
+        """
+        if not dry_run:
+            guard_write()
+        check_tags(tags)
+        e = elab()
+        kind = _norm(kind)
+        ns = e.experiments if kind == "experiments" else e.items
+        kwargs: dict[str, Any] = {
+            "title": title, "category_id": ns.categories.id(category_title),
+            "require_existing_tags": False, "clear_template_values": True,
+            "fail_if_title_exists_in_category": False,
+        }
+        if fields:
+            kwargs["metadata_update"] = {"extra_fields": {k: {"value": v} for k, v in fields.items()}}
+        if tags:
+            kwargs["tags"] = tags
+        if dry_run:
+            plan = ns.init(dry_run=True, **kwargs)
+            return _j({"dry_run": True, "changes": plan.to_records(), "summary": str(plan)})
+        new_id = ns.init(record=record(reason), **kwargs)
+        wrote(kind, new_id)
+        base = e.host_url.removesuffix("/api/v2")
+        page = "experiments" if kind == "experiments" else "database"
+        return _j({"id": new_id, "url": f"{base}/{page}.php?mode=view&id={new_id}"})
+
+    @server.tool()
+    def update_fields(kind: str, entry_id: int, fields: dict[str, str], unlock: bool = False,
+                      dry_run: bool = False, reason: str | None = None) -> str:
+        """Set extra field values {name: value}. Fields not yet defined are added as value-only fields."""
+        return write(kind, entry_id,
+                     lambda ent, **kw: ent.fields.update(fields, strict=False, **kw),
+                     dry_run=dry_run, reason=reason, unlock=unlock,
+                     done={"updated": True, "fields": list(fields)})
+
+    @server.tool()
+    def set_body(kind: str, entry_id: int, body_html: str, unlock: bool = False,
+                 dry_run: bool = False, reason: str | None = None) -> str:
+        """Replace the entry body (HTML; plain text is also accepted)."""
+        return write(kind, entry_id, lambda ent, **kw: ent.patch(body=body_html, **kw),
+                     dry_run=dry_run, reason=reason, unlock=unlock, done={"updated": True})
+
+    @server.tool()
+    def add_tags(kind: str, entry_id: int, tags: list[str], unlock: bool = False,
+                 dry_run: bool = False, reason: str | None = None) -> str:
+        """Add tags (tags that do not exist yet are created)."""
+        check_tags(tags)
+        return write(kind, entry_id,
+                     lambda ent, **kw: ent.tags.add(tags, require_existing=False, **kw),
+                     dry_run=dry_run, reason=reason, unlock=unlock, done={"added": tags})
+
+    @server.tool()
+    def update_status(kind: str, entry_id: int, status_title: str, unlock: bool = False,
+                      dry_run: bool = False, reason: str | None = None) -> str:
+        """Change the status (an existing status name of items or experiments)."""
+        e = elab()
+        ns = e.experiments if _norm(kind) == "experiments" else e.items
+        status_id = ns.statuses.id(status_title)
+        return write(kind, entry_id, lambda ent, **kw: ent.patch(status=status_id, **kw),
+                     dry_run=dry_run, reason=reason, unlock=unlock, done={"status": status_title})
+
+    @server.tool()
+    def add_link(kind: str, entry_id: int, target_kind: str, target_id: int, unlock: bool = False,
+                 dry_run: bool = False, reason: str | None = None) -> str:
+        """Link entry_id to another entry (target_kind / target_id)."""
+        target_kind = _norm(target_kind)
+
+        def op(ent, **kw):
+            if target_kind == "items":
+                return ent.links.add_item(target_id, **kw)
+            return ent.links.add_experiment(target_id, **kw)
+
+        return write(kind, entry_id, op, dry_run=dry_run, reason=reason, unlock=unlock,
+                     done={"linked": f"{target_kind}/{target_id}"})
+
+    @server.tool()
+    def upload_file(kind: str, entry_id: int, file_path: str, comment: str = "Uploaded via MCP",
+                    unlock: bool = False, dry_run: bool = False, reason: str | None = None) -> str:
+        """Attach a local file (a file with the same name is replaced)."""
+        path = Path(file_path)
+        if not path.is_file():
+            return _j({"error": f"File not found: {file_path}"})
+        return write(kind, entry_id, lambda ent, **kw: ent.files.upload(path, comment=comment, **kw),
+                     dry_run=dry_run, reason=reason, unlock=unlock, done={"uploaded": path.name})
+
+    @server.tool()
+    def set_structured_metadata(kind: str, entry_id: int, structured_metadata: dict, overwrite: bool = False,
+                                unlock: bool = False, reason: str | None = None) -> str:
+        """Write structured metadata (e.g. metadata.all.yml as a dict).
+
+        overwrite=false (default) merges into the existing structured metadata; true replaces it.
+        Check it first with validate_structured_metadata(structured_metadata=...).
+        """
+        guard_write()
+        ent = elab().entry(_norm(kind), entry_id)
+
+        def run():
+            ent.metadata.update_structured(structured_metadata, overwrite=overwrite)
+            rec = record(reason)
+            if rec is not None:
+                rec.extra["structured_metadata"] = ("replace: " if overwrite else "merge: ") + ", ".join(structured_metadata)
+                ent.comments.add(rec.format())
+
+        if unlock:
+            with ent.unlocked():
+                run()
+        else:
+            run()
+        wrote(ent.kind, entry_id)
+        return _j({"updated": True, "entry_id": entry_id, "sections": list(structured_metadata),
+                   "overwrite": overwrite, "recorded": bool(reason)})
+
+    @server.tool()
+    def lock_entry(kind: str, entry_id: int) -> str:
+        """Lock an entry."""
+        guard_write()
+        elab().entry(_norm(kind), entry_id).lock()
+        wrote(_norm(kind), entry_id)
+        return _j({"locked": True, "entry_id": entry_id})
+
+    @server.tool()
+    def unlock_entry(kind: str, entry_id: int) -> str:
+        """Unlock an entry (lock it again with lock_entry when done, or use unlock=true on a write tool)."""
+        guard_write()
+        elab().entry(_norm(kind), entry_id).unlock()
+        wrote(_norm(kind), entry_id)
+        return _j({"unlocked": True, "entry_id": entry_id})
+
+    return server
+
+
+mcp = build_server()  # the client is created on the first tool call, so importing needs no env vars
+
+
+def main() -> None:
+    mcp.run()
+
+
+if __name__ == "__main__":
+    main()

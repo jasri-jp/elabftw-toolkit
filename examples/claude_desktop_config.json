@@ -1,0 +1,21 @@
+{
+  "_comment": "Claude Desktop MCP server configuration example for elabftw-toolkit.",
+  "_usage": "Copy the 'mcpServers' block into your claude_desktop_config.json and adjust the values.",
+  "_config_file_location": {
+    "macOS": "~/Library/Application Support/Claude/claude_desktop_config.json",
+    "Windows": "%APPDATA%\\Claude\\claude_desktop_config.json"
+  },
+  "mcpServers": {
+    "elabftw": {
+      "command": "python",
+      "args": ["-m", "elabftw_toolkit.mcp_server"],
+      "env": {
+        "ELABFTW_HOST_URL": "https://eln.example.org",
+        "ELABFTW_API_KEY": "your-api-key-here",
+        "ELABFTW_TEAM": "Your Team Name",
+        "_optional_ELABFTW_SCHEMA": "C:/path/to/eln_schema.xlsx",
+        "_optional_ELABFTW_READ_ONLY": "1"
+      }
+    }
+  }
+}

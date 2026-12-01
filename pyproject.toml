@@ -1,0 +1,59 @@
+[project]
+name = "elabftw-toolkit"
+version = "0.1.0"
+description = "A Python toolkit for automating and standardizing eLabFTW API workflows"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+authors = [
+    { name = "Takahiro Matsumoto", email = "matumot@jasri.jp" }
+]
+dependencies = [
+    "elabapi-python",
+    "pandas",
+    "python-dotenv",
+    "requests",
+    "beautifulsoup4",
+    "pillow",
+    "urllib3",
+    "ipython",
+]
+
+[project.optional-dependencies]
+maiml = [
+    "pymaiml>=1.0,<2.0",
+]
+mcp = [
+    "mcp>=1.0",
+]
+benten = [
+    "pyyaml",
+    "openpyxl",
+]
+
+[project.scripts]
+elabftw-mcp = "elabftw_toolkit.mcp_server:main"
+
+[tool.pytest.ini_options]
+# tests/live/ は実際の eLabFTW サーバーに書き込むスクリプトなので pytest では集めない
+testpaths = ["tests"]
+# 入れた写し（site-packages）ではなく、手元の src を確かめる
+pythonpath = ["src"]
+addopts = ["--ignore=tests/live"]
+
+[tool.ruff.lint]
+# python -m pip install ruff のあと ruff check src tests で確かめる
+select = ["F", "B", "E9", "W6", "UP", "I", "PIE", "RUF100"]
+# B023: ループ内で作ってその場で呼ぶ関数（SDK の版で違うメソッド名・引数を順に試す処理）
+# B905: zip() の長さ違いは既存の動きのまま（strict を付けると例外になる）
+ignore = ["B023", "B905"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+elabftw_toolkit = ["data/*.json"]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"

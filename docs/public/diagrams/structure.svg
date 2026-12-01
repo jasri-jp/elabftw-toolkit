@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" font-family="'Segoe UI','Hiragino Sans','Yu Gothic UI','Meiryo',sans-serif">
+  <defs>
+    <marker id="s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0 0L10 5L0 10z" fill="#64748B"/>
+    </marker>
+  </defs>
+  <rect x="0" y="0" width="760" height="400" rx="16" fill="#F8FAFC"/>
+
+  <text x="90" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#64748B">① 入口</text>
+  <text x="290" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#64748B">② どこを</text>
+  <text x="510" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="#64748B">③ どれを → 何をする</text>
+
+  <rect x="30" y="170" width="120" height="60" rx="12" fill="#334155"/>
+  <text x="90" y="206" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">elab</text>
+
+  <line x1="154" y1="190" x2="206" y2="110" stroke="#64748B" stroke-width="2.5" marker-end="url(#s)"/>
+  <line x1="154" y1="210" x2="206" y2="290" stroke="#64748B" stroke-width="2.5" marker-end="url(#s)"/>
+
+  <rect x="210" y="70" width="160" height="70" rx="12" fill="#0D9488"/>
+  <text x="290" y="100" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">.experiments</text>
+  <text x="290" y="122" text-anchor="middle" font-size="12" fill="#CCFBF1">実験ノート</text>
+
+  <rect x="210" y="260" width="160" height="70" rx="12" fill="#0284C7"/>
+  <text x="290" y="290" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">.items</text>
+  <text x="290" y="312" text-anchor="middle" font-size="12" fill="#E0F2FE">Resource (試料・装置)</text>
+
+  <rect x="410" y="54" width="330" height="128" rx="12" fill="#ffffff" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="426" y="78" font-size="12" font-weight="700" fill="#475569">全体に対して（探す・作る）</text>
+  <text x="426" y="102" font-size="13" fill="#0F766E" font-family="Consolas,monospace">.init(title=...)</text>
+  <text x="596" y="102" font-size="12" fill="#64748B">新しく作る</text>
+  <text x="426" y="126" font-size="13" fill="#0F766E" font-family="Consolas,monospace">.query.search(...)</text>
+  <text x="596" y="126" font-size="12" fill="#64748B">検索して表で</text>
+  <text x="426" y="150" font-size="13" fill="#0F766E" font-family="Consolas,monospace">.categories.id("名前")</text>
+  <text x="596" y="150" font-size="12" fill="#64748B">名前 → ID</text>
+  <text x="426" y="172" font-size="13" fill="#0F766E" font-family="Consolas,monospace">.templates.id("名前")</text>
+
+  <rect x="410" y="200" width="330" height="184" rx="12" fill="#ffffff" stroke="#0D9488" stroke-width="2"/>
+  <text x="426" y="224" font-size="12" font-weight="700" fill="#134E4A">1 件に対して</text>
+  <text x="426" y="248" font-size="14" font-weight="700" fill="#0F766E" font-family="Consolas,monospace">.entry(id)</text>
+  <text x="520" y="248" font-size="12" fill="#64748B">← 操作する 1 件を選ぶ</text>
+  <text x="440" y="276" font-size="13" fill="#115E59" font-family="Consolas,monospace">.fields    .files   .tables</text>
+  <text x="440" y="300" font-size="13" fill="#115E59" font-family="Consolas,monospace">.tags      .links   .steps</text>
+  <text x="440" y="324" font-size="13" fill="#115E59" font-family="Consolas,monospace">.images    .permissions</text>
+  <text x="440" y="352" font-size="13" fill="#115E59" font-family="Consolas,monospace">.lock()  .unlocked()  .download()</text>
+  <text x="426" y="374" font-size="11" fill="#64748B">機能の名前のあとに .add() / .update() / .upload() などを続ける</text>
+
+  <line x1="374" y1="105" x2="406" y2="105" stroke="#64748B" stroke-width="2.5" marker-end="url(#s)"/>
+  <line x1="374" y1="295" x2="406" y2="270" stroke="#64748B" stroke-width="2.5" marker-end="url(#s)"/>
+  <line x1="374" y1="120" x2="406" y2="240" stroke="#64748B" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s)"/>
+  <line x1="374" y1="280" x2="406" y2="160" stroke="#64748B" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#s)"/>
+</svg>

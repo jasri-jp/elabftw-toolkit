@@ -1,0 +1,1706 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "title": "Metadata schema (metadata_schema-2021.06.07.xlsx)",
+ "type": "object",
+ "properties": {
+  "data_info": {
+   "type": "object",
+   "properties": {
+    "identifier": {
+     "type": "object",
+     "properties": {
+      "pid": {
+       "title": "PID番号",
+       "description": "Persistent ID (automatic · keyword)",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "previous": {
+       "title": "直前のデータのIDリスト",
+       "description": "ID list of previous data (optional · array)",
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "pid": {
+          "title": "直前のデータのPID",
+          "description": "pid in previous data (optional · keyword)",
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "additionalProperties": false
+       }
+      },
+      "related": {
+       "title": "関連するデータのIDリスト",
+       "description": "(optional · array)",
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "pid": {
+          "title": "関連するデータのPID",
+          "description": "(optional · keyword)",
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "additionalProperties": false
+       }
+      },
+      "proposal_number": {
+       "title": "課題番号",
+       "description": "proposal number (required · keyword)",
+       "examples": [
+        "2013A1180"
+       ],
+       "type": "string"
+      },
+      "register_name": {
+       "title": "登録名(ファイルパス)",
+       "description": "register name (automatic · keyword)",
+       "examples": [
+        "/SPring-8/BL14B2/data1/test"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "others": {
+       "title": "プロジェクトIDのリスト",
+       "description": "project ID list (optional · array)",
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "project_id": {
+          "title": "プロジェクトID",
+          "description": "project ID (optional · keyword)",
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "additionalProperties": false
+       }
+      },
+      "doi": {
+       "title": "DOI",
+       "description": "DOI (optional · keyword)",
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     },
+     "required": [
+      "proposal_number"
+     ],
+     "additionalProperties": false
+    },
+    "date": {
+     "type": "object",
+     "properties": {
+      "create_time": {
+       "title": "生成時間",
+       "description": "create time (automatic · date)",
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?(Z|[+-]\\d{2}:?\\d{2})?$"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "update_time": {
+       "title": "更新時間",
+       "description": "update time (automatic · date)",
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?(Z|[+-]\\d{2}:?\\d{2})?$"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    "license": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "title": "ライセンス",
+       "description": "license (optional · keyword)",
+       "examples": [
+        "CC BY-NC-SA 4.0"
+       ],
+       "type": [
+        "string",
+        "null"
+       ],
+       "enum": [
+        "CC BY 4.0",
+        "CC BY-SA 4.0",
+        "CC BY-ND 4.0",
+        "CC BY-NC 4.0",
+        "CC BY-NC-ND 4.0",
+        "CC BY-NC-SA 4.0",
+        "CC0 1.0",
+        null
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    "version": {
+     "type": "object",
+     "properties": {
+      "data_format": {
+       "title": "データフォーマットバージョン",
+       "description": "version of data format (optional · keyword)",
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    "data_origin": {
+     "title": "データの起源",
+     "description": "data origin (required · keyword)",
+     "examples": [
+      "experiment"
+     ],
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "access_rights": {
+     "title": "アクセス権限",
+     "description": "access rights (required · keyword)",
+     "examples": [
+      "open"
+     ],
+     "type": "string",
+     "enum": [
+      "open",
+      "close"
+     ]
+    },
+    "facility": {
+     "title": "施設名",
+     "description": "facility (automatic · keyword)",
+     "examples": [
+      "SPring-8"
+     ],
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "class_name": {
+     "title": "分類名",
+     "description": "class name (automatic · keyword)",
+     "examples": [
+      "BL14B2"
+     ],
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "disk_name": {
+     "title": "ディスク名",
+     "description": "disk name (automatic · keyword)",
+     "examples": [
+      "data1"
+     ],
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "title": {
+     "title": "実験課題名(英語)",
+     "description": "proposal title (english) (automatic · text)",
+     "examples": [
+      "Development of remote-XAFS system at BL14B2"
+     ],
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "title_ja": {
+     "title": "実験課題名(日本語)",
+     "description": "proposal title (japanese) (automatic · text)",
+     "examples": [
+      "BL14B2における遠隔XAFSシステムの構築"
+     ],
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "data_depositor": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "title": "データ登録者の名前",
+       "description": "name of data depositor (required · text)",
+       "type": "string"
+      },
+      "affiliation": {
+       "type": "object",
+       "properties": {
+        "organization": {
+         "title": "データ登録者の組織",
+         "description": "organization of data depositor (required · keyword)",
+         "type": "string"
+        },
+        "sub_organization": {
+         "title": "データ登録者の部署",
+         "description": "department of data depositor (optional · keyword)",
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "organization"
+       ],
+       "additionalProperties": false
+      },
+      "identifier": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "title": "データ登録者の施設ユーザー番号",
+         "description": "facility user number of data depositor (optional · keyword)",
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "ORCID": {
+         "title": "データ登録者のORCID番号",
+         "description": "ORCID number of data depositor (optional · keyword)",
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "name",
+      "affiliation"
+     ],
+     "additionalProperties": false
+    },
+    "contact_name": {
+     "type": "object",
+     "properties": {
+      "name": {
+       "title": "データ責任者(組織名でもよい)",
+       "description": "contact name (person or organization) (required · keyword)",
+       "type": "string"
+      },
+      "affiliation": {
+       "type": "object",
+       "properties": {
+        "organization": {
+         "title": "データ責任者の所属",
+         "description": "organization of data depositor (required · keyword)",
+         "type": "string"
+        },
+        "sub_organization": {
+         "title": "データ責任者の部署",
+         "description": "department of data depositor (optional · keyword)",
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "required": [
+        "organization"
+       ],
+       "additionalProperties": false
+      },
+      "role": {
+       "title": "データ責任者の役割",
+       "description": "role of contact name (optional · keyword)",
+       "type": [
+        "string",
+        "null"
+       ],
+       "enum": [
+        "person",
+        "organization",
+        null
+       ]
+      },
+      "identifier": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "title": "データ責任者の施設ユーザー番号",
+         "description": "facility user number of contact name (optional · keyword)",
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "ORCID": {
+         "title": "データ責任者のORCID番号",
+         "description": "ORCID number of contact name (optional · keyword)",
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "required": [
+      "name",
+      "affiliation"
+     ],
+     "additionalProperties": false
+    },
+    "additional_metadata": {
+     "title": "備考",
+     "description": "additional metadata (optional · text)",
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "required": [
+    "identifier",
+    "access_rights",
+    "data_depositor",
+    "contact_name"
+   ],
+   "additionalProperties": false
+  },
+  "facility": {
+   "type": "object",
+   "properties": {
+    "ring": {
+     "type": "object",
+     "properties": {
+      "energy": {
+       "title": "ビームエネルギー",
+       "description": "beam energy (optional · double)",
+       "examples": [
+        "8"
+       ],
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "energy_unit": {
+       "title": "ビームエネルギー単位",
+       "description": "beam energy unit (optional · keyword)",
+       "examples": [
+        "GeV"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "filling_pattern_mode": {
+       "title": "フィリングパターンモード",
+       "description": "filling pattern mode (optional · keyword)",
+       "examples": [
+        "A"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "start_current": {
+       "title": "蓄積電流(開始時)",
+       "description": "beam current (start) (optional · double)",
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "start_current_unit": {
+       "title": "蓄積電流単位(開始時)",
+       "description": "beam current unit (start) (optional · keyword)",
+       "examples": [
+        "mA"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "end_current": {
+       "title": "蓄積電流(終了時)",
+       "description": "beam current (end) (optional · double)",
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "end_current_unit": {
+       "title": "蓄積電流単位(終了時)",
+       "description": "beam current unit (end) (optional · keyword)",
+       "examples": [
+        "mA"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "filling_pattern": {
+       "title": "フィリングパターン",
+       "description": "filling pattern (optional · keyword)",
+       "examples": [
+        "4 banch train X 84"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
+  },
+  "sample": {
+   "title": "サンプル配列",
+   "description": "sample array (optional · array)",
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "title": "サンプル名",
+      "description": "sample name (optional · text)",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "chemical_formula": {
+      "title": "試料化学式",
+      "description": "chemical formula (optional · text)",
+      "examples": [
+       "approx. V2S3"
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "element": {
+      "title": "試料の化学式リスト",
+      "description": "list for chemical formula (optional · array)",
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "title": "元素名",
+         "description": "element name (optional · keyword)",
+         "examples": [
+          "V"
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "suffix": {
+         "title": "元素名添え字",
+         "description": "element suffix (optional · keyword)",
+         "examples": [
+          "2"
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "supplier": {
+      "title": "サンプル業者",
+      "description": "sample supplier (optional · keyword)",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "model_number": {
+      "title": "サンプルモデル番号",
+      "description": "sample model number (optional · keyword)",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "lot_number": {
+      "title": "サンプルロット番号",
+      "description": "sample lot number (optional · keyword)",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "additional_metadata": {
+      "title": "サンプル付加情報",
+      "description": "additional metadata on sample (optional · text)",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "tag": {
+      "title": "タグ情報",
+      "description": "tag information (optional · keyword)",
+      "examples": [
+       "reference"
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "additionalProperties": false
+   }
+  },
+  "measurement": {
+   "type": "object",
+   "properties": {
+    "method": {
+     "type": "object",
+     "properties": {
+      "category": {
+       "title": "計測法カテゴリ",
+       "description": "method category (optional · text)",
+       "examples": [
+        "spectroscopy"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "sub_category": {
+       "title": "計測法サブカテゴリ",
+       "description": "method sub category (optional · text)",
+       "examples": [
+        "XAFS"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "detection": {
+       "title": "検出方法",
+       "description": "detection method (optional · text)",
+       "examples": [
+        "Transmission"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "absorption_edge": {
+       "title": "吸収端",
+       "description": "absorption edge (optional · text)",
+       "examples": [
+        "V K-edge"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    "date": {
+     "type": "object",
+     "properties": {
+      "start_time": {
+       "title": "計測開始時刻",
+       "description": "start datetime of measurement (optional · date)",
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?(Z|[+-]\\d{2}:?\\d{2})?$"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "end_time": {
+       "title": "計測終了時刻",
+       "description": "end datetime of masurement (optional · date)",
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?(Z|[+-]\\d{2}:?\\d{2})?$"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    "run_number": {
+     "title": "RUN番号",
+     "description": "run number (optional · integer)",
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "number": {
+     "title": "測定番号",
+     "description": "measurement number (optional · integer)",
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "holder_number": {
+     "title": "ホルダー番号",
+     "description": "holder number (optional · integer)",
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "scan_mode": {
+     "title": "スキャンモード",
+     "description": "scan mode (optional · text)",
+     "examples": [
+      "Quick scan"
+     ],
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "atmosphere": {
+     "type": "object",
+     "properties": {
+      "sample": {
+       "type": "object",
+       "properties": {
+        "gas": {
+         "title": "ガス雰囲気",
+         "description": "atomospheric gas (optional · text)",
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "start_temperature": {
+         "title": "試料温度(開始時)",
+         "description": "sample temperature (start) (optional · double)",
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "start_temperature_unit": {
+         "title": "試料温度単位(開始時)",
+         "description": "sample temperature unit (start) (optional · keyword)",
+         "examples": [
+          "deg C"
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "end_temperature": {
+         "title": "試料温度(終了時)",
+         "description": "sample temperature (end) (optional · double)",
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "end_temperature_unit": {
+         "title": "試料温度単位(終了時)",
+         "description": "sample temperature unit (end) (optional · keyword)",
+         "examples": [
+          "deg C"
+         ],
+         "type": [
+          "string",
+          "null"
+         ]
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "additionalProperties": false
+    },
+    "incident_photon": {
+     "type": "object",
+     "properties": {
+      "energy": {
+       "title": "入射光エネルギー",
+       "description": "incident photon energy (optional · double)",
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "energy_unit": {
+       "title": "入射光エネルギー単位",
+       "description": "incident photon energy unit (optional · keyword)",
+       "examples": [
+        "eV"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "angle": {
+       "title": "入射光角度",
+       "description": "incident photon angle (optional · double)",
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "angle_unit": {
+       "title": "入射光角度単位",
+       "description": "incident photon angle unit (optional · keyword)",
+       "examples": [
+        "deg"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    "photoelectron": {
+     "type": "object",
+     "properties": {
+      "energy_scale": {
+       "title": "光電子エネルギースケール",
+       "description": "energy scale of photo electron (optional · text)",
+       "examples": [
+        "Kinetic"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "take_off_angle": {
+       "title": "光電子放出角度",
+       "description": "take off angle of photo electron (optional · double)",
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "take_off_angle_unit": {
+       "title": "光電子放出角度単位",
+       "description": "take off angle unit of photo electron (optional · keyword)",
+       "examples": [
+        "deg"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "spectral_line": {
+       "title": "光電子スペクトル線のリスト",
+       "description": "list for photoelectron spectral line (optional · array)",
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "name": {
+          "title": "光電子スペクトル線の名前",
+          "description": "name of photoelectron spectral line (optional · keyword)",
+          "examples": [
+           "Mg 1s"
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
+  },
+  "instrument": {
+   "type": "object",
+   "properties": {
+    "monochrometer": {
+     "type": "object",
+     "properties": {
+      "net_plane": {
+       "title": "分光器結晶面",
+       "description": "monochrometer net plane (optional · text)",
+       "examples": [
+        "Si(111)"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "distance": {
+       "title": "分光結晶面間隔",
+       "description": "monochrometer distance (optional · double)",
+       "examples": [
+        "1.63747"
+       ],
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "distance_unit": {
+       "title": "分光結晶面間隔単位",
+       "description": "monochrometer distance unit (optional · keyword)",
+       "examples": [
+        "angstrom"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "section": {
+       "title": "測定セクションのリスト",
+       "description": "measurement section list (optional · array)",
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "start_energy": {
+          "title": "測定開始エネルギー(角)",
+          "description": "measurement start energy(angle) (optional · double)",
+          "examples": [
+           "22.65"
+          ],
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "start_energy_unit": {
+          "title": "測定開始エネルギー(角)単位",
+          "description": "measurement start energy(angle) unit (optional · keyword)",
+          "examples": [
+           "deg"
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "step_energy": {
+          "title": "測定ステップエネルギー(角)",
+          "description": "measurement step energy(angle) (optional · double)",
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "step_energy_unit": {
+          "title": "測定ステップエネルギー(角)単位",
+          "description": "measurement step energy(angle)  unit (optional · keyword)",
+          "examples": [
+           "deg"
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "end_energy": {
+          "title": "測定終了エネルギー(角)",
+          "description": "measurement end energy(angle) (optional · double)",
+          "examples": [
+           "16.43"
+          ],
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "end_energy_unit": {
+          "title": "測定終了エネルギー(角)単位",
+          "description": "measurement end energy(angle) unit (optional · keyword)",
+          "examples": [
+           "deg"
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "dwell_time": {
+          "title": "測定滞留時間",
+          "description": "measurement dwell time (optional · double)",
+          "examples": [
+           "value"
+          ],
+          "type": [
+           "number",
+           "null"
+          ]
+         },
+         "dwell_time_unit": {
+          "title": "測定滞留時間単位",
+          "description": "measurement dwell time unit (optional · keyword)",
+          "examples": [
+           "ms"
+          ],
+          "type": [
+           "string",
+           "null"
+          ]
+         }
+        },
+        "additionalProperties": false
+       }
+      }
+     },
+     "additionalProperties": false
+    },
+    "slit": {
+     "title": "ミラーのリスト",
+     "description": "list for mirror (optional · array)",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "title": "スリット名",
+        "description": "slit name (optional · text)",
+        "examples": [
+         "4Dslit"
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "vertical_size": {
+        "title": "スリット垂直方向サイズ",
+        "description": "slit vertical size (optional · double)",
+        "examples": [
+         "1"
+        ],
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "vertical_size_unit": {
+        "title": "スリット垂直方向サイズの単位",
+        "description": "slit vertical size unit (optional · keyword)",
+        "examples": [
+         "mm"
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "horizontal_size": {
+        "title": "スリット平行方向サイズ",
+        "description": "slit horizontal size (optional · double)",
+        "examples": [
+         "5"
+        ],
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "horizontal_size_unit": {
+        "title": "スリット平行方向サイズの単位",
+        "description": "slit horizontal size unit (optional · keyword)",
+        "examples": [
+         "mm"
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "counter": {
+     "title": "カウンターのリスト",
+     "description": "list for counter (optional · array)",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "title": "カウンター名",
+        "description": "counter name (optional · text)",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "model": {
+        "title": "カウンター形式",
+        "description": "counter model (optional · keyword)",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "integral_time": {
+        "title": "積算時間",
+        "description": "integral time (optional · double)",
+        "type": [
+         "number",
+         "null"
+        ]
+       },
+       "integral_time_unit": {
+        "title": "積算時間単位",
+        "description": "integral time unit (optional · keyword)",
+        "examples": [
+         "s"
+        ],
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "xafs": {
+     "type": "object",
+     "properties": {
+      "I0": {
+       "type": "object",
+       "properties": {
+        "element_number": {
+         "title": "[通常XAFS] I0検出器素子数",
+         "description": "[normal XAFS] element number for I0 (optional · integer)",
+         "examples": [
+          "1"
+         ],
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "element": {
+         "title": "[通常XAFS] I0検出器素子配列",
+         "description": "[normal XAFS] element array for I0 (optional · array)",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "type": {
+            "title": "[通常XAFS] I0検出器素子: 種類",
+            "description": "[normal XAFS] detector type for I0 element (optional · text)",
+            "examples": [
+             "IonChamber (30cm)"
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "gas": {
+            "title": "[通常XAFS] I0検出器素子: ガス",
+            "description": "[normal XAFS] gas for I0 element (optional · text)",
+            "examples": [
+             "He 70% +N2 30%"
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "HV": {
+            "title": "[通常XAFS] I0検出器素子：高電圧",
+            "description": "[normal XAFS] HV for I0 element (optional · double)",
+            "examples": [
+             "1000"
+            ],
+            "type": [
+             "number",
+             "null"
+            ]
+           },
+           "HV_unit": {
+            "title": "[通常XAFS] I0検出器素子：高電圧単位",
+            "description": "[normal XAFS] HV unit for I0 element (optional · keyword)",
+            "examples": [
+             "V"
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "amp_gain": {
+            "title": "[通常XAFS] I0検出器素子：ゲイン",
+            "description": "[normal XAFS] gain for I0 element (optional · double)",
+            "examples": [
+             "1000000000"
+            ],
+            "type": [
+             "number",
+             "null"
+            ]
+           },
+           "amp_gain_unit": {
+            "title": "[通常XAFS] I0検出器素子：ゲイン単位",
+            "description": "[normal XAFS] gain unit for I0 element (optional · keyword)",
+            "examples": [
+             "V/A"
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "additional_metadata": {
+            "title": "[通常XAFS] I0検出器素子：附加情報",
+            "description": "[normal XAFS] additional_metadata for I0 element (optional · text)",
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          },
+          "additionalProperties": false
+         }
+        }
+       },
+       "additionalProperties": false
+      },
+      "I1": {
+       "type": "object",
+       "properties": {
+        "element_number": {
+         "title": "[通常XAFS] I1検出器素子数",
+         "description": "[normal XAFS] element number for I1 (optional · integer)",
+         "examples": [
+          "1"
+         ],
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "element": {
+         "title": "[通常XAFS] I1検出器素子配列",
+         "description": "[normal XAFS] element array for I1 (optional · array)",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "type": {
+            "title": "[通常XAFS] I1検出器素子: 種類",
+            "description": "[normal XAFS] detector type for I1 element (optional · text)",
+            "examples": [
+             "IonChamber (30cm)"
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "gas": {
+            "title": "[通常XAFS] I1検出器素子: ガス",
+            "description": "[normal XAFS] gas for I1 element (optional · text)",
+            "examples": [
+             "N2 100%"
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "HV": {
+            "title": "[通常XAFS] I1検出器素子：高電圧",
+            "description": "[normal XAFS] HV for I1 element (optional · double)",
+            "examples": [
+             "1000"
+            ],
+            "type": [
+             "number",
+             "null"
+            ]
+           },
+           "HV_unit": {
+            "title": "[通常XAFS] I1検出器素子：高電圧単位",
+            "description": "[normal XAFS] HV unit for I1 element (optional · keyword)",
+            "examples": [
+             "V"
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "amp_gain": {
+            "title": "[通常XAFS] I1検出器素子：ゲイン",
+            "description": "[normal XAFS] gain for I1 element (optional · double)",
+            "examples": [
+             "1000000000"
+            ],
+            "type": [
+             "number",
+             "null"
+            ]
+           },
+           "amp_gain_unit": {
+            "title": "[通常XAFS] I1検出器素子：ゲイン単位",
+            "description": "[normal XAFS] gain unit for I1 element (optional · keyword)",
+            "examples": [
+             "V/A"
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "additional_metadata": {
+            "title": "[通常XAFS] I1検出器素子：附加情報",
+            "description": "[normal XAFS] additional_metadata for I1 element (optional · text)",
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          },
+          "additionalProperties": false
+         }
+        }
+       },
+       "additionalProperties": false
+      },
+      "I2": {
+       "type": "object",
+       "properties": {
+        "element_number": {
+         "title": "[通常XAFS] I2検出器素子数",
+         "description": "[normal XAFS] element number for I2 (optional · integer)",
+         "type": [
+          "integer",
+          "null"
+         ]
+        },
+        "element": {
+         "title": "[通常XAFS] I2検出器素子配列",
+         "description": "[normal XAFS] element array for I2 (optional · array)",
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "type": {
+            "title": "[通常XAFS] I2検出器素子: 種類",
+            "description": "[normal XAFS] detector type for I2 element (optional · text)",
+            "examples": [
+             "IonChamber (30cm)"
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "gas": {
+            "title": "[通常XAFS] I2検出器素子: ガス",
+            "description": "[normal XAFS] gas for I2 element (optional · text)",
+            "examples": [
+             "N2 100%"
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "HV": {
+            "title": "[通常XAFS] I2検出器素子：高電圧",
+            "description": "[normal XAFS] HV for I2 element (optional · double)",
+            "examples": [
+             "1000"
+            ],
+            "type": [
+             "number",
+             "null"
+            ]
+           },
+           "HV_unit": {
+            "title": "[通常XAFS] I2検出器素子：高電圧単位",
+            "description": "[normal XAFS] HV unit for I2 element (optional · keyword)",
+            "examples": [
+             "V"
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "amp_gain": {
+            "title": "[通常XAFS] I2検出器素子：ゲイン",
+            "description": "[normal XAFS] gain for I2 element (optional · double)",
+            "examples": [
+             "1000000000"
+            ],
+            "type": [
+             "number",
+             "null"
+            ]
+           },
+           "amp_gain_unit": {
+            "title": "[通常XAFS] I2検出器素子：ゲイン単位",
+            "description": "[normal XAFS] gain unit for I2 element (optional · keyword)",
+            "examples": [
+             "V/A"
+            ],
+            "type": [
+             "string",
+             "null"
+            ]
+           },
+           "additional_metadata": {
+            "title": "[通常XAFS] I2検出器素子：附加情報",
+            "description": "[normal XAFS] additional_metadata for I2 element (optional · text)",
+            "type": [
+             "string",
+             "null"
+            ]
+           }
+          },
+          "additionalProperties": false
+         }
+        }
+       },
+       "additionalProperties": false
+      }
+     },
+     "additionalProperties": false
+    },
+    "analyzer": {
+     "type": "object",
+     "properties": {
+      "pass_energy": {
+       "title": "分析器のパスエネルギー",
+       "description": "pass energy of analyzer (optional · double)",
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "pass_energy_unit": {
+       "title": "分析器のパスエネルギー単位",
+       "description": "pass energy unit of analyzer (optional · keyword)",
+       "examples": [
+        "eV"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "dwell_time": {
+       "title": "分析器溜め込み時間",
+       "description": "dwell time of analyzer (optional · double)",
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "dwell_time_unit": {
+       "title": "分析器溜め込み時間単位",
+       "description": "dwelll time unit of analyzer (optional · keyword)",
+       "examples": [
+        "msec"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "additionalProperties": false
+  },
+  "dataset": {
+   "type": "object",
+   "properties": {
+    "file_caption_list": {
+     "title": "ファイル説明のリスト",
+     "description": "file caption list (optional · array)",
+     "examples": [
+      "[[*.json,\"metadata\"], [\"*.dat\",\"data\"]]"
+     ],
+     "type": "array",
+     "items": {}
+    },
+    "file_format_list": {
+     "title": "ファイルフォーマットのリスト",
+     "description": "file format list (optional · array)",
+     "examples": [
+      "[[*.par, \"parameter\"]]"
+     ],
+     "type": "array",
+     "items": {}
+    },
+    "directory_list": {
+     "title": "ディレクトリリスト",
+     "description": "directory list (automatic · array)",
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "title": "ディレクトリ名",
+        "description": "directory name (automatic · keyword)",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "caption": {
+        "title": "ディレクトリ説明",
+        "description": "directory caption (automatic · text)",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "time": {
+        "title": "ディレクトリ時間",
+        "description": "directory time (automatic · date)",
+        "anyOf": [
+         {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?(Z|[+-]\\d{2}:?\\d{2})?$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "uuid_name": {
+        "title": "uuid化されたディレクトリのオブジェクト名",
+        "description": "uuid name for directory object (automatic · keyword)",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "file_list": {
+        "title": "各ディレクトリ毎のファイルリスト",
+        "description": "file list for each directory (automatic · array)",
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "name": {
+           "title": "ファイル名",
+           "description": "filename (automatic · keyword)",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "caption": {
+           "title": "ファイル説明",
+           "description": "file caption (automatic · text)",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "format": {
+           "title": "ファイルフォーマット",
+           "description": "file format (automatic · keyword)",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "hash": {
+           "title": "ファイルハッシュ値(md5)",
+           "description": "file hash (md5) (automatic · keyword)",
+           "type": [
+            "string",
+            "null"
+           ]
+          },
+          "time": {
+           "title": "ファイル時間",
+           "description": "file time (automatic · date)",
+           "anyOf": [
+            {
+             "type": "string",
+             "pattern": "^\\d{4}-\\d{2}-\\d{2}([ T]\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?)?(Z|[+-]\\d{2}:?\\d{2})?$"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "size": {
+           "title": "ファイルサイズ",
+           "description": "file size (automatic · long)",
+           "type": [
+            "integer",
+            "null"
+           ]
+          },
+          "uuid_name": {
+           "title": "uuid化されたファイルのオブジェクト名",
+           "description": "uuid name for file object (automatic · keyword)",
+           "type": [
+            "string",
+            "null"
+           ]
+          }
+         },
+         "additionalProperties": false
+        }
+       }
+      },
+      "additionalProperties": false
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "system": {
+   "type": "object",
+   "properties": {
+    "version": {
+     "type": "object",
+     "properties": {
+      "agent": {
+       "title": "agentバージョン名",
+       "description": "version of agent (automatic · keyword)",
+       "examples": [
+        "1.0.0"
+       ],
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "data_register": {
+       "title": "data_registerバージョン名",
+       "description": "version of data_register (automatic · keyword)",
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "metadata": {
+       "title": "メタデータバージョン名",
+       "description": "version of metadata (automatic · keyword)",
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     },
+     "additionalProperties": false
+    },
+    "parent_directory": {
+     "title": "親ディレクトリ",
+     "description": "parent directory (automatic · keyword)",
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "uuid_register_directory": {
+     "title": "ストレージでuuid化された登録ディレクトリ名",
+     "description": "uuid for register directory in storage (automatic · keyword)",
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "local": {
+   "type": "object",
+   "description": "施設ごとの独自項目（スキーマの外。自由に書ける） / facility-specific items"
+  }
+ },
+ "required": [
+  "data_info"
+ ],
+ "additionalProperties": false
+}

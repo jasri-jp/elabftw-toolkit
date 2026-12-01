@@ -1,0 +1,15 @@
+tag,category
+BL99XU, beamline
+2026T,period
+2027T,period
+StandardSample, measurement_type
+RequestedMeasurement, measurement_type
+XAFS,method
+HAXPES,method
+XRD,method
+PDF,method
+SAXS,method
+CT,method
+CV,method
+Catalyst,Sample
+Membrane,Sample

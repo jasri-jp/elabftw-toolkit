@@ -1,0 +1,112 @@
+import asyncio
+import json
+
+import pytest
+
+pytest.importorskip("mcp")
+
+from conftest import make_entry  # noqa: E402
+
+from elabftw_toolkit.mcp_server import build_server  # noqa: E402
+
+
+def call(server, name, **args):
+    out = asyncio.run(server.call_tool(name, args))
+    if isinstance(out, tuple):  # mcp 1.x: (content, structured)
+        out = out[0]
+    if hasattr(out, "content"):  # mcp 2.x: CallToolResult
+        out = out.content
+    return json.loads(out[0].text)
+
+
+@pytest.fixture
+def server(fake):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料", {"purity": "99%"}, tags="BENTEN公開|Zn", items_links=[7]))
+    return build_server(client=lambda: elab), eln
+
+
+def test_get_entry_reads_tags_and_links(server):
+    srv, _ = server
+    e = call(srv, "get_entry", kind="items", entry_id=5)
+    assert e["tags"] == ["BENTEN公開", "Zn"]
+    assert e["items_links"][0]["id"] == 7
+    assert e["extra_fields"] == {"purity": "99%"}
+
+
+def test_update_fields_dry_run_writes_nothing(server):
+    srv, eln = server
+    r = call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "99.9%"}, dry_run=True)
+    assert r["dry_run"] and r["changes"][0]["before"] == "99%" and r["changes"][0]["after"] == "99.9%"
+    assert eln.writes == []
+
+
+def test_update_fields_with_reason_records_comment(server):
+    srv, eln = server
+    r = call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "99.9%"}, reason="typo")
+    assert r["updated"] and r["recorded"]
+    assert eln.values("items", 5)["purity"] == "99.9%"
+    assert [w[0] for w in eln.writes] == ["fields", "comment"]
+    assert "理由: typo" in eln.writes[1][2]
+
+
+def test_on_write_is_called_after_writes_only(fake):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料", {"purity": "99%"}))
+    seen = []
+    srv = build_server(client=lambda: elab, on_write=lambda k, i: seen.append((k, i)))
+    call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "1"}, dry_run=True)
+    assert seen == []
+    call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "1"})
+    assert seen == [("items", 5)]
+
+
+def test_protected_tags_are_refused_even_in_dry_run(fake):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料"))
+    srv = build_server(client=lambda: elab, protected_tags=["公開"])
+    for args in ({"dry_run": True}, {}):
+        with pytest.raises(Exception):  # noqa: B017
+            call(srv, "add_tags", kind="items", entry_id=5, tags=["Zn", "公開"], **args)
+        with pytest.raises(Exception):  # noqa: B017
+            call(srv, "create_entry", kind="items", category_title="原料", title="x", tags=["公開"], **args)
+    assert call(srv, "add_tags", kind="items", entry_id=5, tags=["Zn"])["added"] == ["Zn"]
+    assert [w[0] for w in eln.writes] == ["tags"]
+
+
+def test_unlock_restores_lock(server):
+    srv, eln = server
+    eln.entries[("items", 5)]["locked"] = 1
+    call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "1"}, unlock=True)
+    assert [w[0] for w in eln.writes] == ["unlock", "fields", "lock"]
+
+
+def test_read_only_blocks_writes_but_not_dry_run(fake):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料", {"purity": "99%"}))
+    srv = build_server(client=lambda: elab, read_only=True)
+    assert call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "1"}, dry_run=True)["dry_run"]
+    with pytest.raises(Exception):  # noqa: B017  (mcp wraps the message differently per version)
+        call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "1"})
+    assert eln.writes == []
+
+
+def test_client_output_does_not_reach_stdout(fake, capsys):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料"))
+
+    def noisy():
+        print("=== eLabFTW API connection check ===")
+        return elab
+
+    call(build_server(client=noisy), "get_entry", kind="items", entry_id=5)
+    out = capsys.readouterr()
+    assert "connection check" not in out.out and "connection check" in out.err
+
+
+def test_validate_structured_metadata_dict(server):
+    srv, _ = server
+    md = {"data_info": {"identifier": {"pid": "x"}, "access_rights": "public"}, "local": {"a": 1}}
+    r = call(srv, "validate_structured_metadata", structured_metadata=md)
+    assert not r["ok"]
+    assert r["counts"]["enum"] == 1 and r["counts"]["local"] == 1
