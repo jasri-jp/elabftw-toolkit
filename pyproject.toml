@@ -19,6 +19,12 @@ dependencies = [
     "ipython",
 ]
 
+[project.urls]
+Homepage = "https://github.com/jasri-jp/elabftw-toolkit"
+Documentation = "https://jasri-jp.github.io/elabftw-toolkit/"
+Repository = "https://github.com/jasri-jp/elabftw-toolkit.git"
+Issues = "https://github.com/jasri-jp/elabftw-toolkit/issues"
+
 [project.optional-dependencies]
 maiml = [
     "pymaiml>=1.0,<2.0",
