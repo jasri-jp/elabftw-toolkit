@@ -60,6 +60,11 @@ features:
     details: eLabFTW の項目と添付ファイルから、MaiML（JIS K 0200）のファイルを作って受け渡せます。
     link: /guide/maiml
     linkText: MaiML 連携のしくみ
+  - icon: 🖥️
+    title: コマンドライン・AI から使う
+    details: MCP サーバーで Claude などの AI から読み書きでき、MaiML や BENTEN のメタデータの確かめはコマンド 1 行でできます。
+    link: /manual/01#コマンドラインから使う
+    linkText: コマンドラインから使う
 ---
 
 ## インストール
