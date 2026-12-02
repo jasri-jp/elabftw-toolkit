@@ -19,6 +19,8 @@ With `check=True`, the client checks right away that the API is reachable and th
 - An eLabFTW API key
 - The URL of the eLabFTW API v2
 
+Tested with eLabFTW 6.0.x (6.0.6). With other versions, locks and some other behavior may differ ([chapter 8](08_lock_and_timestamp.md), [chapter 12](12_troubleshooting.md)).
+
 Dependencies are listed in `pyproject.toml` (`elabapi-python`, `pandas`, `python-dotenv`, `requests`, `beautifulsoup4`, `pillow`, `urllib3`, `ipython`). The package can be imported without IPython and Pillow (display falls back to print; only image size calculation needs Pillow).
 
 ## Installation
@@ -42,6 +44,17 @@ python -m pip install -e ".[maiml]"   # also install pymaiml for MaiML export
 ```
 
 To install it as a plain local package, `python -m pip install .` also works.
+
+### Command line
+
+You can also use these commands without writing Python. Every command lists its arguments with `--help`.
+
+| Command | What it does | More |
+| --- | --- | --- |
+| `elabftw-mcp` | Start the MCP server (needs `[mcp]`) | [Chapter 16](16_mcp_server.md) |
+| `python -m elabftw_toolkit.maiml check <folders…>` | Check MaiML files and the links between them (needs `[maiml]`) | [Chapter 10](10_maiml_export.md) |
+| `python -m elabftw_toolkit.maiml graph <folders…>` | Draw the links between MaiML files in several places as a Mermaid diagram | [Chapter 10](10_maiml_export.md) |
+| `python -m elabftw_toolkit.benten_schema check <folder>` | Check BENTEN metadata (`metadata.all.yml`) against the schema (needs `[benten]`) | [Chapter 16](16_mcp_server.md) |
 
 ## Host and key settings
 
