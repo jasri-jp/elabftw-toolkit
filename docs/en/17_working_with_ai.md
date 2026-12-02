@@ -98,6 +98,7 @@ Ask the AI for a draft of the table below. In BENTEN, the AI produced this table
 | --- | --- |
 | The IRI or QID exists and the label matches | PaNET: `PaNET.csv` / `panet.json` (copies); MatVoc: `https://matvoc.wikibase.cloud/w/api.php` (`wbgetentities`, `wbsearchentities`) |
 | MaiML structure and links | `python -m elabftw_toolkit.maiml check <folder>`; the VS Code XML extension with the MaiML XSD ([chapter 10](10_maiml_export.md)) |
+| A diagram of links across places | `python -m elabftw_toolkit.maiml graph <folders…>` (Mermaid); the MCP tool `maiml_graph` ([chapter 10](10_maiml_export.md)) |
 | Metadata matches the schema | `python -m elabftw_toolkit.benten_schema check <folder>`; the VS Code YAML extension with the JSON Schema from `export-jsonschema` |
 | ELN writes do what you intend | The dry-run Plan ([chapter 15](15_validation_and_plans.md)) |
 

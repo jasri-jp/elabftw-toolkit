@@ -65,6 +65,8 @@ API キーは設定ファイルに直接書かず、`ELABFTW_KEY_FILE` でキー
 | `get_structured_metadata` | structured_metadata を **JSON の入れ子**と **@ キーの平らな一覧**の両方で返す |
 | `validate_structured_metadata` | structured_metadata をメタデータスキーマで確かめる（書く前の dict も確かめられる） |
 | `read_maiml` | 添付の MaiML を読み、文書・材料・測定条件・結果（参照するファイルと SHA-256）・イベントにまとめて返す（[10 章](10_MaiMLへの書き出し.md) の `maiml.read()`） |
+| `check_maiml` | この PC のフォルダにある MaiML と、ファイルの間のつながりを確かめる（`paths` にいくつもの置き場、`context` に親を探すだけのフォルダ。[10 章](10_MaiMLへの書き出し.md) の `maiml.check()`） |
+| `maiml_graph` | いろいろな置き場にある MaiML のつながりを、JSON と Mermaid の図で返す（`focus` で 1 つの文書とつながるものに絞る。文書が `max_documents`（既定 300）より多いと図は省く。[10 章](10_MaiMLへの書き出し.md) の `maiml.graph()`） |
 
 ### 書くツール（`ELABFTW_READ_ONLY=1` で止まる）
 

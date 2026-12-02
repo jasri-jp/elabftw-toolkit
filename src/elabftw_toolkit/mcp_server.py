@@ -47,6 +47,8 @@ BASE_INSTRUCTIONS = (
     "Use list_categories / list_entries to find entries and get_entry for details. "
     "validate_entry checks extra fields against an ELN schema; get_structured_metadata / "
     "validate_structured_metadata read and check the structured metadata (e.g. metadata.all.yml). "
+    "read_maiml reads a MaiML file attached to an entry; check_maiml and maiml_graph check and draw how MaiML "
+    "files in folders on this computer are linked (parents by uuid and SHA-256), even across several folders. "
     "Write tools change the ELN permanently: call them with dry_run=true first and show the planned "
     "changes to the user, and pass reason=... so the change is recorded as a comment on the entry. "
     "Locked entries need unlock=true (the lock is restored afterwards)."
@@ -305,6 +307,52 @@ def build_server(
             summary = maiml.read(Path(path))
         others = [u.get("real_name") for u in ups[1:]]
         return _j({"file": up.get("real_name"), **summary, **({"other_maiml_files": others} if others else {})})
+
+    @server.tool()
+    def check_maiml(paths: list[str], context: list[str] | None = None, schema: bool = True) -> str:
+        """Check MaiML files on this computer: each file (XSD, when pymaiml is installed) and the links between them.
+
+        paths   : files or folders; several places are fine (ELN downloads, a shared drive, a public copy).
+        context : more folders, only used to look up parents (a parent elsewhere gives parent-missing).
+        Link codes: parent-missing (warning), parent-hash (error: the parent changed after the child was made),
+        material-differs (warning: same material uuid, different name or values).
+
+        Returns: JSON {files, counts {error, warning, info}, problems: [{file, line, level, code, message}]}.
+        """
+        from elabftw_toolkit import maiml
+
+        probs = maiml.check(paths, schema=schema, context=context)
+        counts = {lv: sum(p["level"] == lv for p in probs) for lv in ("error", "warning", "info")}
+        return _j({"files": len(maiml._maiml_files(paths)), "counts": counts, "problems": probs})
+
+    @server.tool()
+    def maiml_graph(paths: list[str], context: list[str] | None = None, focus: list[str] | None = None,
+                    materials: bool = False, max_documents: int = 300) -> str:
+        """Show how MaiML files spread over several places (folders on this computer) are linked.
+
+        paths     : files or folders; each folder is one "place" (a box in the diagram).
+        context   : more folders, only used to find documents.
+        focus     : file paths or document uuids; keep only the documents linked to them (parents, children, ...).
+        materials : also list / draw materials found in two or more documents.
+        A uuid found in several files is one document with "copies" (same: identical bytes).
+        Link status: ok / hash-differs (the parent changed after the child was made) / no-hash / missing.
+
+        Returns: JSON {places, documents [{uuid, name, file, place, copies}], links [{child, parent, key, status}],
+        materials, mermaid}. Show "mermaid" to the user as a Mermaid diagram. With more than max_documents
+        documents the diagram is left out (use focus to narrow it down).
+        """
+        from elabftw_toolkit import maiml
+
+        g = maiml.graph(paths, context=context, focus=focus)
+        if len(g["documents"]) <= max_documents:
+            g["mermaid"] = maiml.to_mermaid(g, materials=materials)
+        else:
+            g["mermaid"] = ""
+            g["note"] = (f"{len(g['documents'])} documents: too many to draw. Pass focus=[a file or uuid] "
+                         "to draw only the documents linked to it.")
+        if not materials:
+            g.pop("materials")
+        return _j(g)
 
     @server.tool()
     def validate_structured_metadata(kind: str | None = None, entry_id: int | None = None,

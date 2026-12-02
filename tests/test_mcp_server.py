@@ -110,3 +110,28 @@ def test_validate_structured_metadata_dict(server):
     r = call(srv, "validate_structured_metadata", structured_metadata=md)
     assert not r["ok"]
     assert r["counts"]["enum"] == 1 and r["counts"]["local"] == 1
+
+
+def test_maiml_tools_across_folders(server, tmp_path):
+    pytest.importorskip("lxml")
+    from test_maiml_check import HUB_UUID, RAW_UUID, _doc, _parent
+
+    srv, _ = server
+    hubs, eln = tmp_path / "hubs", tmp_path / "eln"
+    hubs.mkdir()
+    eln.mkdir()
+    hub = hubs / "hub.maiml"
+    hub.write_text(_doc(HUB_UUID, [("mat-raw", RAW_UUID, "Ag2O", {})]), encoding="utf-8")
+    meas_uuid = "33333333-3333-5333-8333-333333333333"
+    (eln / "meas.maiml").write_text(_doc(meas_uuid, [("mat-raw", RAW_UUID, "Ag2O", {})], _parent(hub)), encoding="utf-8")
+
+    r = call(srv, "check_maiml", paths=[str(eln)], schema=False)
+    assert r["counts"]["warning"] == 1 and r["problems"][0]["code"] == "parent-missing"
+    r = call(srv, "check_maiml", paths=[str(eln)], context=[str(hubs)], schema=False)
+    assert r["problems"] == []
+
+    g = call(srv, "maiml_graph", paths=[str(hubs), str(eln)], materials=True)
+    assert g["links"] == [{"child": meas_uuid, "parent": HUB_UUID, "key": "ex:raw", "status": "ok"}]
+    assert g["mermaid"].startswith("flowchart LR") and len(g["places"]) == 2 and g["materials"]
+    g = call(srv, "maiml_graph", paths=[str(hubs), str(eln)], max_documents=1)
+    assert g["mermaid"] == "" and "focus" in g["note"] and "materials" not in g

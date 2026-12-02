@@ -114,6 +114,107 @@ master765.maiml（原料のハブ）            xafs_exp1000.maiml（測定）
 
 ハブを直したら、そのハブを指す測定の MaiML も書き出し直す、という決まりをこれで確かめられます。
 
+## 置き場をまたいでつなぐ（集める・確かめる・図で見る）
+
+MaiML のファイルは、1 か所にまとまっているとは限りません。ELN の entry の添付、共有ドライブのフォルダ、公開用の置き場、ほかの施設や装置の PC などに散らばります。
+それでもつながりは失われません。ファイルは**場所ではなく uuid で**互いを指しているからです。
+
+- 文書の uuid（`<document><uuid>`）は、その文書を表す、どこでも同じ名前です（`stable_uuid()` で ELN の entry から決めれば、何度作り直しても同じ）。
+- 子は `<parent>` に親の uuid と SHA-256 を書きます。親がどのフォルダにあっても uuid で見つけられ、SHA-256 で「子を作ったあとに変わっていないか」が分かります。
+- 同じ原料は、どのファイルでも同じ material の uuid です。
+
+なので、散らばったファイルを「読める所に集めて、uuid で引く」だけで、つながりを確かめたり図にしたりできます。
+
+### 1. 集める
+
+置き場ごとにフォルダを用意します（コピーでも、共有ドライブのフォルダをそのまま指してもかまいません）。
+
+| 置き場 | 集め方の例 |
+| --- | --- |
+| ELN の添付 | `entry.files.download(...)`（[5 章](05_添付ファイルと画像.md)）で、フォルダに落とす |
+| 共有ドライブ・ほかの PC | そのフォルダをそのまま指す |
+| 公開用の置き場 | 書き出したフォルダ（BENTEN では `maiml/`） |
+
+同じ文書（同じ uuid）が何か所にあってもかまいません。1 つの文書として数え、ほかの場所のものは「写し」として、中身が同じか（バイト単位で比べて）を出します。
+
+### 2. 確かめる
+
+確かめたいフォルダを並べ、親を探すだけのフォルダは `--context` に渡します。
+
+```bash
+# ELN から落とした測定を確かめる。親（原料のハブ）は共有ドライブと公開用の置き場から探す
+python -m elabftw_toolkit.maiml check ELN_測定 --context 共有ドライブ_原料 公開
+```
+
+`--context` を付けないと、親を探すのは確かめるフォルダの中だけなので、ほかの置き場にある親は `parent-missing`（warning）になります。
+
+### 3. 図で見る（`graph`）
+
+`graph` は、渡したフォルダごとに枠で囲み、親 → 子の矢印で結んだ図を [Mermaid](https://mermaid.js.org/) で書き出します。
+
+```bash
+python -m elabftw_toolkit.maiml graph 共有ドライブ_原料 ELN_測定 公開 --materials -o graph.md
+python -m elabftw_toolkit.maiml graph <フォルダ…> --focus ELN_測定/xafs-bl14b2-as-k-111-znas2.maiml   # その文書とつながるものだけ
+python -m elabftw_toolkit.maiml graph <フォルダ…> --json graph.json                                   # つながりを JSON に
+```
+
+BENTEN の ZnAs₂ の原料のハブと、それを親に持つ 3 つの測定を、3 つの置き場に分けて置いた例です（ハブは共有ドライブと公開の両方にある）。
+
+```mermaid
+flowchart LR
+  subgraph p0["ELN_測定"]
+    d1["BL14B2_XAFS_ZnAs2_As_K-edge_Si111_20231120<br/>xafs-bl14b2-as-k-111-znas2.maiml"]
+    d2["BL14B2_XAFS_ZnAs2_As_K-edge_Si311_20231121<br/>xafs-bl14b2-as-k-311-znas2.maiml"]
+  end
+  subgraph p1["公開"]
+    d3["BL14B2_XAFS_ZnAs2_Zn_K-edge_Si311_20141206<br/>xafs-bl14b2-zn-k-311-znas2.maiml"]
+  end
+  subgraph p2["共有ドライブ_原料"]
+    d0["ZnAs2_Q1791<br/>hub-ecdbd503-1bbf-5912-8d47-18c0c8c86488.maiml<br/>ほかに 1 か所（同じ中身）"]
+  end
+  d0 -->|"benten:master_sample"| d1
+  d0 -->|"benten:master_sample"| d2
+  d0 -->|"benten:master_sample"| d3
+  m0(["ZnAs2_Q1791"]):::material
+  m0 -.- d0
+  m0 -.- d1
+  m0 -.- d2
+  m0 -.- d3
+  m1(["ZnAs2_一覧未記載_Lot3864861"]):::material
+  m1 -.- d1
+  m1 -.- d2
+  classDef missing stroke-dasharray: 5 5,stroke:#c00,color:#c00
+  classDef material fill:#eef6ee,stroke:#5a5
+```
+
+このページでは図にならず文字のまま見えます。図で見るには、`-o graph.md` で書いたファイルを GitHub・GitLab に置くか、VS Code の Markdown のプレビュー（Mermaid の拡張を入れる）か、[Mermaid Live Editor](https://mermaid.live/) に貼ります。
+
+| 図の中 | 意味 |
+| --- | --- |
+| 枠 | 渡したフォルダ（置き場）。名前は、全部の置き場に共通の親フォルダから下の部分 |
+| 箱 | 文書（名前とファイル名）。「ほかに n か所（同じ中身）」は同じ uuid の写しがあること。「⚠ 中身が違う」なら、どれかが古い |
+| 実線の矢印 | 親 → 子。親が見つかり、SHA-256 も合っている。矢印の字は `<parent>` の key |
+| 「⚠ hash」の矢印 | 子を作ったあとに親が変わった（`check` の `parent-hash`）。子を書き出し直す |
+| 点線の矢印 | 親に SHA-256 が無い（「hash なし」）か、親が見つからない（赤い点線の箱「見つからない」） |
+| 緑の丸（`--materials`） | 2 つ以上の文書に出てくる material（同じ uuid）。点線でその文書と結ぶ |
+
+ファイルが多いと図は読めなくなります（BENTEN の公開用の 3,045 ファイルでも `graph` そのものは数秒で終わります）。全体は `--json` の数（`documents`・`links` の `status` ごとの件数・`copies`）で見て、図は `--focus` で 1 つの文書とつながるものに絞ります。
+
+Python からは次のとおりです。
+
+```python
+from elabftw_toolkit import maiml
+
+g = maiml.graph(["共有ドライブ_原料", "ELN_測定", "公開"], focus=None)
+g["places"]      # 置き場（フォルダ）の一覧
+g["documents"]   # [{uuid, name, file, place, copies: [{file, place, same}]}]
+g["links"]       # [{child, parent, key, status}]   status: ok / hash-differs / no-hash / missing
+g["materials"]   # 2 つ以上の文書に出てくる material: [{uuid, name, documents}]
+print(maiml.to_mermaid(g, materials=True))
+```
+
+MCP サーバーでも、同じことを `check_maiml`・`maiml_graph` で聞けます（[16 章](16_MCPサーバー.md)）。
+
 ### VS Code で確かめる
 
 2 つを組み合わせます。
