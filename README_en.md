@@ -93,11 +93,11 @@ Names like `"Sample"`, `"Measurement"`, and `"Measurement test"` are examples. U
 | Command | What it does | More |
 | --- | --- | --- |
 | `elabftw-mcp` | Start the MCP server (needs `[mcp]`) | [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16) |
-| `python -m elabftw_toolkit.maiml check <folders…>` | Check MaiML files and the links between them (needs `[maiml]`) | [10. MaiML export](https://jasri-jp.github.io/elabftw-toolkit/en/manual/10) |
-| `python -m elabftw_toolkit.maiml graph <folders…>` | Draw the links between MaiML files in several places as a Mermaid diagram | [10. MaiML export](https://jasri-jp.github.io/elabftw-toolkit/en/manual/10) |
-| `python -m elabftw_toolkit.benten_schema check <folder>` | Check BENTEN metadata (`metadata.all.yml`) against the schema (needs `[benten]`) | [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16) |
+| `elabftw-maiml check <folders…>` | Check MaiML files and the links between them (needs `[maiml]`) | [10. MaiML export](https://jasri-jp.github.io/elabftw-toolkit/en/manual/10) |
+| `elabftw-maiml graph <folders…>` | Draw the links between MaiML files in several places as a Mermaid diagram | [10. MaiML export](https://jasri-jp.github.io/elabftw-toolkit/en/manual/10) |
+| `elabftw-benten check <folder>` | Check BENTEN metadata (`metadata.all.yml`) against the schema (needs `[benten]`) | [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16) |
 
-Every command lists its arguments with `--help`.
+Every command lists its arguments with `--help`. If a command is not found (the folder where pip puts commands is not on your PATH), `python -m elabftw_toolkit.maiml`, `python -m elabftw_toolkit.benten_schema` and `python -m elabftw_toolkit.mcp_server` work the same way.
 
 ## MCP server (use it from Claude and other AI assistants)
 

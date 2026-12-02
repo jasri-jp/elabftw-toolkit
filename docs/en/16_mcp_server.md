@@ -180,7 +180,7 @@ for p in bs.validate(md, schema):
 To check whole folders from the command line (needs PyYAML: `pip install 'elabftw-toolkit[benten]'`):
 
 ```bash
-python -m elabftw_toolkit.benten_schema check <folder or metadata.all.yml> [--json result.json]
+elabftw-benten check <folder or metadata.all.yml> [--json result.json]
 ```
 
 | Kind | Meaning |

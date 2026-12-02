@@ -73,7 +73,7 @@ MaiML files link to each other by pointing to a parent, as in raw material → s
 XSD checks what is inside one file, but not the links between files. `check` does both.
 
 ```bash
-python -m elabftw_toolkit.maiml check <folder or .maiml> [--json result.json] [--info] [--no-schema]
+elabftw-maiml check <folder or .maiml> [--json result.json] [--info] [--no-schema]
 ```
 
 | What | Looks at | Kind |
@@ -143,7 +143,7 @@ List the folders to check, and pass folders that are only for looking up parents
 
 ```bash
 # check the measurements downloaded from the ELN; look for their parents (raw-material hubs) on the shared drive and in the public copy
-python -m elabftw_toolkit.maiml check ELN_measurements --context shared_hubs public
+elabftw-maiml check ELN_measurements --context shared_hubs public
 ```
 
 Without `--context`, parents are looked up only in the checked folders, so a parent in another place gives `parent-missing` (warning).
@@ -153,9 +153,9 @@ Without `--context`, parents are looked up only in the checked folders, so a par
 `graph` writes a [Mermaid](https://mermaid.js.org/) diagram: one box per folder you pass, arrows from parent to child.
 
 ```bash
-python -m elabftw_toolkit.maiml graph shared_hubs ELN_measurements public --materials -o graph.md
-python -m elabftw_toolkit.maiml graph <folders…> --focus ELN_measurements/xafs-bl14b2-as-k-111-znas2.maiml   # only what links to it
-python -m elabftw_toolkit.maiml graph <folders…> --json graph.json                                          # the links as JSON
+elabftw-maiml graph shared_hubs ELN_measurements public --materials -o graph.md
+elabftw-maiml graph <folders…> --focus ELN_measurements/xafs-bl14b2-as-k-111-znas2.maiml   # only what links to it
+elabftw-maiml graph <folders…> --json graph.json                                          # the links as JSON
 ```
 
 The BENTEN raw-material hub of ZnAs₂ and the three measurements that have it as their parent, spread over three places (the hub is both on the shared drive and in the public copy):
@@ -224,7 +224,7 @@ Combine two things.
 | The XML extension (Red Hat **XML**, `redhat.vscode-xml`) + the MaiML XSD | XSD problems (structure, required parts, reference targets) | all the time while the file is open |
 | A task that runs `check` | everything in the table above, including links between files | when you run the task |
 
-**1. Associate the XSD with the XML extension**: `python -m elabftw_toolkit.maiml xsd` prints where it is (inside pymaiml).
+**1. Associate the XSD with the XML extension**: `elabftw-maiml xsd` prints where it is (inside pymaiml).
 Put this in `.vscode/settings.json` in the working folder.
 VS Code does not read it in a folder it does not trust (**Restricted Mode** at the bottom left); click that and choose **Trust**.
 

@@ -742,14 +742,14 @@ def to_mermaid(g: dict, *, materials: bool = False, direction: str = "LR") -> st
     return "\n".join(out) + "\n"
 
 
-def main(argv=None) -> int:
-    """python -m elabftw_toolkit.maiml check <files or folders> [--no-schema] [--info] [--json out.json]
+def main(argv=None, prog: str = "python -m elabftw_toolkit.maiml") -> int:
+    """elabftw-maiml (python -m elabftw_toolkit.maiml) check <files or folders> [--no-schema] [--info] [--json out.json]
     / graph <files or folders> [-o out.md] / xsd"""
     import argparse
     import json
     import sys
 
-    ap = argparse.ArgumentParser(prog="python -m elabftw_toolkit.maiml")
+    ap = argparse.ArgumentParser(prog=prog)
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="ファイルと、ファイルの間のつながりを確かめる")
     c.add_argument("paths", nargs="+")
@@ -796,5 +796,22 @@ def main(argv=None) -> int:
     return 1 if n["error"] else 0
 
 
+def cli() -> int:
+    """The ``elabftw-maiml`` command (pyproject.toml [project.scripts])."""
+    return _run_cli(main, "elabftw-maiml")
+
+
+def _run_cli(fn, prog: str) -> int:
+    import sys
+    try:
+        return fn(prog=prog)
+    except ModuleNotFoundError as e:
+        if e.name and e.name.split(".")[0] == "pymaiml":
+            print(f"{prog}: pymaiml が入っていません（pymaiml is not installed）: "
+                  "python -m pip install \"elabftw-toolkit[maiml]\"", file=sys.stderr)
+            return 2
+        raise
+
+
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(_run_cli(main, "python -m elabftw_toolkit.maiml"))

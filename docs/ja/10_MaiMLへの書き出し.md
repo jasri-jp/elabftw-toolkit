@@ -73,7 +73,7 @@ MaiML は、原料 → 測定試料 → 測定のように、別のファイル�
 1 つのファイルの中は XSD で確かめられますが、ファイルをまたぐつながりは XSD では確かめられません。`check` は両方を見ます。
 
 ```bash
-python -m elabftw_toolkit.maiml check <フォルダか .maiml> [--json 結果.json] [--info] [--no-schema]
+elabftw-maiml check <フォルダか .maiml> [--json 結果.json] [--info] [--no-schema]
 ```
 
 | 確かめること | 見るもの | 種類 |
@@ -143,7 +143,7 @@ MaiML のファイルは、1 か所にまとまっているとは限りません
 
 ```bash
 # ELN から落とした測定を確かめる。親（原料のハブ）は共有ドライブと公開用の置き場から探す
-python -m elabftw_toolkit.maiml check ELN_測定 --context 共有ドライブ_原料 公開
+elabftw-maiml check ELN_測定 --context 共有ドライブ_原料 公開
 ```
 
 `--context` を付けないと、親を探すのは確かめるフォルダの中だけなので、ほかの置き場にある親は `parent-missing`（warning）になります。
@@ -153,9 +153,9 @@ python -m elabftw_toolkit.maiml check ELN_測定 --context 共有ドライブ_�
 `graph` は、渡したフォルダごとに枠で囲み、親 → 子の矢印で結んだ図を [Mermaid](https://mermaid.js.org/) で書き出します。
 
 ```bash
-python -m elabftw_toolkit.maiml graph 共有ドライブ_原料 ELN_測定 公開 --materials -o graph.md
-python -m elabftw_toolkit.maiml graph <フォルダ…> --focus ELN_測定/xafs-bl14b2-as-k-111-znas2.maiml   # その文書とつながるものだけ
-python -m elabftw_toolkit.maiml graph <フォルダ…> --json graph.json                                   # つながりを JSON に
+elabftw-maiml graph 共有ドライブ_原料 ELN_測定 公開 --materials -o graph.md
+elabftw-maiml graph <フォルダ…> --focus ELN_測定/xafs-bl14b2-as-k-111-znas2.maiml   # その文書とつながるものだけ
+elabftw-maiml graph <フォルダ…> --json graph.json                                   # つながりを JSON に
 ```
 
 BENTEN の ZnAs₂ の原料のハブと、それを親に持つ 3 つの測定を、3 つの置き場に分けて置いた例です（ハブは共有ドライブと公開の両方にある）。
@@ -224,7 +224,7 @@ MCP サーバーでも、同じことを `check_maiml`・`maiml_graph` で聞け
 | XML 拡張（Red Hat の **XML**、`redhat.vscode-xml`）＋ MaiML の XSD | XSD に合っているか（形・必須・参照の先） | 開いている間ずっと |
 | タスク（`check` を呼ぶ） | 上の表のすべて（ファイルをまたぐつながりも） | タスクを動かしたとき |
 
-**1. XML 拡張に XSD を結びつける**：XSD の場所は `python -m elabftw_toolkit.maiml xsd` で分かります（pymaiml に入っているもの）。
+**1. XML 拡張に XSD を結びつける**：XSD の場所は `elabftw-maiml xsd` で分かります（pymaiml に入っているもの）。
 作業フォルダの `.vscode/settings.json` に書きます。
 VS Code は、信頼していないフォルダ（左下に **Restricted Mode** と出る）ではこの設定を読まないので、左下を押して **Trust** を選びます。
 

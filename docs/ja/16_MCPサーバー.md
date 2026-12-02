@@ -179,7 +179,7 @@ for p in bs.validate(md, schema):
 コマンドからフォルダごとまとめて確かめることもできる（PyYAML が要る: `pip install 'elabftw-toolkit[benten]'`）。
 
 ```bash
-python -m elabftw_toolkit.benten_schema check <フォルダか metadata.all.yml> [--json 結果.json]
+elabftw-benten check <フォルダか metadata.all.yml> [--json 結果.json]
 ```
 
 | 問題の種類 | 意味 |

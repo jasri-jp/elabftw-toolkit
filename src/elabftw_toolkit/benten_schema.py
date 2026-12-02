@@ -794,10 +794,10 @@ def write_report_xlsx(path: str | Path, rows: list[dict], probs: list[dict], n_f
 
 
 # ---------------------------------------------------------------- command line
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, prog: str = "python -m elabftw_toolkit.benten_schema") -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(prog="python -m elabftw_toolkit.benten_schema",
+    ap = argparse.ArgumentParser(prog=prog,
                                  description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check", help="check metadata.all.yml files")
@@ -846,6 +846,7 @@ def main(argv: list[str] | None = None) -> int:
             print("  duplicate Key names (first one used):", ", ".join(s["duplicates"]))
         return 0
 
+    import yaml  # noqa: F401  # 無ければ、ファイルごとに「読めない」と出す前に入れ方を知らせる（_run_cli）
     schema = load_schema(a.schema, raw=a.raw)
     files = find_files(a.target)
     probs = check_files(files, schema)
@@ -884,5 +885,22 @@ def main(argv: list[str] | None = None) -> int:
     return 1 if any(p["kind"] != "local" for p in probs) else 0
 
 
+def cli() -> int:
+    """The ``elabftw-benten`` command (pyproject.toml [project.scripts])."""
+    return _run_cli("elabftw-benten")
+
+
+def _run_cli(prog: str) -> int:
+    try:
+        return main(prog=prog)
+    except ModuleNotFoundError as e:
+        if e.name in ("yaml", "openpyxl"):
+            pkg = "pyyaml" if e.name == "yaml" else "openpyxl"
+            print(f"{prog}: {pkg} が入っていません（{pkg} is not installed）: "
+                  "python -m pip install \"elabftw-toolkit[benten]\"", file=sys.stderr)
+            return 2
+        raise
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(_run_cli("python -m elabftw_toolkit.benten_schema"))
