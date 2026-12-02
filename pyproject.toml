@@ -1,6 +1,6 @@
 [project]
 name = "elabftw-toolkit"
-version = "0.1.4"
+version = "0.1.5"
 description = "A Python toolkit for automating and standardizing eLabFTW API workflows"
 readme = "README_en.md"
 requires-python = ">=3.10"
