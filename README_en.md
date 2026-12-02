@@ -148,4 +148,4 @@ In designing this library and its usage examples, we referred to NAIST's eLabFTW
 
 ---
 
-Copyright 2026 Japan Synchrotron Radiation Research Institute (JASRI) and Takahiro Matsumoto
+Copyright 2026 Japan Synchrotron Radiation Research Institute (JASRI) / Takahiro Matsumoto

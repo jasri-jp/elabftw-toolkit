@@ -169,7 +169,7 @@ export default {
 
     footer: {
       message: 'Apache License 2.0',
-      copyright: 'Copyright © 2026 Japan Synchrotron Radiation Research Institute (JASRI) and Takahiro Matsumoto',
+      copyright: 'Copyright © 2026 Japan Synchrotron Radiation Research Institute (JASRI) / Takahiro Matsumoto',
     },
   },
 }

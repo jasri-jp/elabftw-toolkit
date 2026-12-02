@@ -68,7 +68,7 @@ Use the same rules for matching, AI input assistance and MaiML export. If each p
 ### Notes on using vocabularies
 
 - Check each vocabulary's terms of use and redistribution (PaNET is CC BY 4.0; BENTEN keeps its MatVoc copy internal and writes only IRIs into MaiML it publishes)
-- Fix the shape of your own URIs before publishing them (BENTEN uses `https://benten-eln.spring8.or.jp/vocab/material/<ID>`). Changing it later leaves exported MaiML pointing at old URIs
+- Fix the shape of your own URIs before publishing them (BENTEN uses `https://support.jasri.jp/benten/vocab/material/<ID>`). Changing it later leaves exported MaiML pointing at old URIs
 
 ## Designing MaiML with AI
 

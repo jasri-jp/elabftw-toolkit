@@ -2,7 +2,7 @@
 name = "elabftw-toolkit"
 version = "0.1.3"
 description = "A Python toolkit for automating and standardizing eLabFTW API workflows"
-readme = "README.md"
+readme = "README_en.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 authors = [

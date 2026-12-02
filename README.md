@@ -147,4 +147,4 @@ Apache License 2.0（[LICENSE](https://github.com/jasri-jp/elabftw-toolkit/blob/
 
 ---
 
-Copyright 2026 Japan Synchrotron Radiation Research Institute (JASRI) and Takahiro Matsumoto
+Copyright 2026 Japan Synchrotron Radiation Research Institute (JASRI) / Takahiro Matsumoto
