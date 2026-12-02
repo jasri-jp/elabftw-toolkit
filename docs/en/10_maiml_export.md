@@ -114,6 +114,107 @@ Broken on purpose, they show:
 
 So you can check the rule "when a hub changes, export the measurements that point to it again".
 
+## Linking across places (collect, check, draw)
+
+MaiML files are rarely in one place. They end up as attachments of ELN entries, in shared-drive folders, in a public copy, on other facilities' or instruments' PCs.
+The links survive anyway, because files point to each other **by uuid, not by location**:
+
+- A document's uuid (`<document><uuid>`) is its name everywhere (derive it from the ELN entry with `stable_uuid()` and it stays the same however often you regenerate the file).
+- A child writes its parent's uuid and SHA-256 in `<parent>`. Wherever the parent is, the uuid finds it and the SHA-256 tells whether it changed after the child was made.
+- The same raw material has the same material uuid in every file.
+
+So "collect the files where you can read them and look them up by uuid" is all it takes to check and draw the links.
+
+### 1. Collect
+
+Prepare one folder per place (a copy, or just point at the shared-drive folder).
+
+| Place | How to collect |
+| --- | --- |
+| ELN attachments | `entry.files.download(...)` ([chapter 5](05_files_and_images.md)) into a folder |
+| Shared drive, other PCs | point at the folder as it is |
+| Public copy | the export folder (`maiml/` in BENTEN) |
+
+The same document (same uuid) may be in several places. It counts as one document; the others are "copies", reported with whether their bytes are identical.
+
+### 2. Check
+
+List the folders to check, and pass folders that are only for looking up parents with `--context`.
+
+```bash
+# check the measurements downloaded from the ELN; look for their parents (raw-material hubs) on the shared drive and in the public copy
+python -m elabftw_toolkit.maiml check ELN_measurements --context shared_hubs public
+```
+
+Without `--context`, parents are looked up only in the checked folders, so a parent in another place gives `parent-missing` (warning).
+
+### 3. Draw (`graph`)
+
+`graph` writes a [Mermaid](https://mermaid.js.org/) diagram: one box per folder you pass, arrows from parent to child.
+
+```bash
+python -m elabftw_toolkit.maiml graph shared_hubs ELN_measurements public --materials -o graph.md
+python -m elabftw_toolkit.maiml graph <folders…> --focus ELN_measurements/xafs-bl14b2-as-k-111-znas2.maiml   # only what links to it
+python -m elabftw_toolkit.maiml graph <folders…> --json graph.json                                          # the links as JSON
+```
+
+The BENTEN raw-material hub of ZnAs₂ and the three measurements that have it as their parent, spread over three places (the hub is both on the shared drive and in the public copy):
+
+```mermaid
+flowchart LR
+  subgraph p0["ELN_measurements"]
+    d1["BL14B2_XAFS_ZnAs2_As_K-edge_Si111_20231120<br/>xafs-bl14b2-as-k-111-znas2.maiml"]
+    d2["BL14B2_XAFS_ZnAs2_As_K-edge_Si311_20231121<br/>xafs-bl14b2-as-k-311-znas2.maiml"]
+  end
+  subgraph p1["public"]
+    d3["BL14B2_XAFS_ZnAs2_Zn_K-edge_Si311_20141206<br/>xafs-bl14b2-zn-k-311-znas2.maiml"]
+  end
+  subgraph p2["shared_hubs"]
+    d0["ZnAs2_Q1791<br/>hub-ecdbd503-1bbf-5912-8d47-18c0c8c86488.maiml<br/>ほかに 1 か所（同じ中身）"]
+  end
+  d0 -->|"benten:master_sample"| d1
+  d0 -->|"benten:master_sample"| d2
+  d0 -->|"benten:master_sample"| d3
+  m0(["ZnAs2_Q1791"]):::material
+  m0 -.- d0
+  m0 -.- d1
+  m0 -.- d2
+  m0 -.- d3
+  m1(["ZnAs2_一覧未記載_Lot3864861"]):::material
+  m1 -.- d1
+  m1 -.- d2
+  classDef missing stroke-dasharray: 5 5,stroke:#c00,color:#c00
+  classDef material fill:#eef6ee,stroke:#5a5
+```
+
+This page shows it as text. To see the diagram, put the `-o graph.md` file on GitHub / GitLab, open it in VS Code's Markdown preview (with a Mermaid extension), or paste it into the [Mermaid Live Editor](https://mermaid.live/). The labels in the diagram are in Japanese ("ほかに 1 か所（同じ中身）" = one more copy elsewhere, identical).
+
+| In the diagram | Meaning |
+| --- | --- |
+| Box (subgraph) | A folder (place) you passed, named by the part below the folder all places share |
+| Node | A document (name and file name). "ほかに n か所（同じ中身）": n copies with the same uuid elsewhere; "⚠ 中身が違う": the copies differ, one of them is old |
+| Solid arrow | Parent → child; the parent was found and its SHA-256 matches. The label is the `<parent>` key |
+| Arrow with "⚠ hash" | The parent changed after the child was made (`parent-hash` in `check`); export the child again |
+| Dotted arrow | The parent has no SHA-256 ("hash なし") or was not found (red dashed node "見つからない") |
+| Green rounded node (`--materials`) | A material (same uuid) found in two or more documents, joined to them by dotted lines |
+
+With many files the diagram becomes unreadable (`graph` itself takes a few seconds even for BENTEN's 3,045 public files). Look at the whole set through the numbers in `--json` (`documents`, `links` by `status`, `copies`) and narrow the diagram down with `--focus`.
+
+From Python:
+
+```python
+from elabftw_toolkit import maiml
+
+g = maiml.graph(["shared_hubs", "ELN_measurements", "public"], focus=None)
+g["places"]      # the places (folders)
+g["documents"]   # [{uuid, name, file, place, copies: [{file, place, same}]}]
+g["links"]       # [{child, parent, key, status}]   status: ok / hash-differs / no-hash / missing
+g["materials"]   # materials found in two or more documents: [{uuid, name, documents}]
+print(maiml.to_mermaid(g, materials=True))
+```
+
+The MCP server answers the same questions with `check_maiml` and `maiml_graph` ([chapter 16](16_mcp_server.md)).
+
 ### Checking in VS Code
 
 Combine two things.

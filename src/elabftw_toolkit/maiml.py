@@ -16,6 +16,8 @@ Main parts
   - ``read(source)``                 : summarize an existing MaiML file as a dict (no pymaiml needed)
   - ``check(paths)``                 : check files and the links between them (``<parent>`` uuid and hash, the same
                                        material in parent and child); command ``python -m elabftw_toolkit.maiml check``
+  - ``graph(paths)`` / ``to_mermaid`` : collect documents from several places and draw how they are linked
+                                       (Mermaid); command ``python -m elabftw_toolkit.maiml graph``
 
 Example::
 
@@ -589,8 +591,160 @@ def check(paths, *, schema: bool = True, context=None) -> list[dict]:
     return problems
 
 
+# ---------------------------------------------------------------- the links as a graph (files spread over many places)
+def _roots(paths, context) -> list[Path]:
+    roots = [p if p.is_dir() else p.parent for p in map(Path, list(paths) + list(context or []))]
+    return list(dict.fromkeys(r.resolve() for r in roots))
+
+
+def _place_of(f: Path, roots: list[Path]) -> str:
+    """The given folder that holds the file (the deepest one when folders are nested)."""
+    f = f.resolve()
+    best = max((r for r in roots if r == f.parent or r in f.parents), key=lambda r: len(r.parts), default=f.parent)
+    return str(best)
+
+
+def graph(paths, *, context=None, focus=None) -> dict:
+    """Collect MaiML documents from several places (folders) and return how they are linked.
+
+    paths   : files or folders, e.g. ELN downloads, a shared drive, a public copy (folders are searched for *.maiml)
+    context : more files or folders, used only to find documents (as in check())
+    focus   : file paths or uuids; keep only the documents linked to them (parents, children, and so on)
+
+    Returns {"places": [folder, ...],
+             "documents": [{uuid, name, file, place, copies: [{file, place, same}]}],
+             "links": [{child, parent, key, status}],      status: ok / hash-differs / no-hash / missing
+             "materials": [{uuid, name, documents: [uuid, ...]}]}   (materials found in two or more documents)
+    A uuid found in several files is one document; the other files are its copies ("same": identical bytes).
+    A parent that is not found gets a document with no file ("missing").
+    """
+    roots = _roots(paths, context)
+    files = list(dict.fromkeys(_maiml_files(paths) + _maiml_files(context or [])))
+    docs: dict[str, dict] = {}
+    summaries: dict[str, dict] = {}
+    for f in files:
+        try:
+            s = _summary(_parse(f))
+        except Exception:  # noqa: BLE001  unreadable files are reported by check(), not drawn
+            continue
+        if not s["uuid"]:
+            continue
+        place = _place_of(f, roots)
+        if s["uuid"] in docs:
+            d = docs[s["uuid"]]
+            d["copies"].append({"file": str(f), "place": place,
+                                "same": Path(d["file"]).read_bytes() == f.read_bytes()})
+            continue
+        docs[s["uuid"]] = {"uuid": s["uuid"], "name": s["name"], "file": str(f), "place": place, "copies": []}
+        summaries[s["uuid"]] = s
+    links = []
+    hashes: dict[tuple[str, str], str | None] = {}
+    for u, s in summaries.items():
+        for p in s["parents"]:
+            pd = docs.get(p["uuid"])
+            if pd is None:
+                docs[p["uuid"]] = {"uuid": p["uuid"], "name": "", "file": "", "place": "", "copies": []}
+                status = "missing"
+            elif not pd["file"]:
+                status = "missing"
+            elif not p["hash"]:
+                status = "no-hash"
+            else:
+                key = (pd["file"], p["method"])
+                if key not in hashes:
+                    hashes[key] = _file_hash(Path(pd["file"]), p["method"])
+                status = "hash-differs" if hashes[key] not in (None, p["hash"]) else "ok"
+            links.append({"child": u, "parent": p["uuid"], "key": p["key"], "status": status})
+    mats: dict[str, dict] = {}
+    for u, s in summaries.items():
+        for mu, m in s["materials"].items():
+            mats.setdefault(mu, {"uuid": mu, "name": m["name"], "documents": []})["documents"].append(u)
+
+    if focus:
+        keep = set()
+        for x in focus:
+            xp = Path(x)
+            keep |= {u for u, d in docs.items()
+                     if u == x or (d["file"] and xp.exists() and Path(d["file"]).resolve() == xp.resolve())}
+        todo = list(keep)
+        while todo:
+            u = todo.pop()
+            for ln in links:
+                for a, b in ((ln["child"], ln["parent"]), (ln["parent"], ln["child"])):
+                    if a == u and b not in keep:
+                        keep.add(b)
+                        todo.append(b)
+        docs = {u: d for u, d in docs.items() if u in keep}
+        links = [ln for ln in links if ln["child"] in keep]
+    materials = [{**m, "documents": [u for u in m["documents"] if u in docs]} for m in mats.values()]
+    materials = [m for m in materials if len(m["documents"]) >= 2]
+    places = sorted({d["place"] for d in docs.values() if d["place"]}
+                    | {c["place"] for d in docs.values() for c in d["copies"]})
+    return {"places": places, "documents": list(docs.values()), "links": links, "materials": materials}
+
+
+def to_mermaid(g: dict, *, materials: bool = False, direction: str = "LR") -> str:
+    """A Mermaid flowchart of graph(): one box (subgraph) per place, parent → child arrows.
+
+    Arrows: solid = parent found and its hash matches; "⚠ hash" = the parent changed after the child was made;
+    dotted = no hash, or the parent was not found (drawn as a dashed box outside the places).
+    materials=True also draws the materials shared by two or more documents (dotted lines).
+    """
+    def q(s: str) -> str:
+        return '"' + str(s).replace('"', "#quot;") + '"'
+
+    ids = {d["uuid"]: f"d{i}" for i, d in enumerate(g["documents"])}
+    out = [f"flowchart {direction}"]
+    by_place: dict[str, list[dict]] = {}
+    for d in g["documents"]:
+        by_place.setdefault(d["place"], []).append(d)
+    import os
+
+    places = sorted(p for p in by_place if p)
+    every = sorted(set(places) | set(g.get("places", [])))
+    try:
+        common = os.path.commonpath(every) if len(every) > 1 else ""
+    except ValueError:  # different drives
+        common = ""
+
+    def short(place: str) -> str:   # the part after the folder all places share (or the folder name)
+        rel = os.path.relpath(place, common) if common else Path(place).name
+        return Path(place).name if rel in (".", "") else Path(rel).as_posix()
+
+    for i, place in enumerate(places):
+        out.append(f"  subgraph p{i}[{q(short(place))}]")
+        for d in by_place[place]:
+            label = f"{d['name'] or d['uuid'][:8]}<br/>{Path(d['file']).name}"
+            if d["copies"]:
+                same = all(c["same"] for c in d["copies"])
+                label += f"<br/>ほかに {len(d['copies'])} か所{'（同じ中身）' if same else '（⚠ 中身が違う）'}"
+            out.append(f"    {ids[d['uuid']]}[{q(label)}]")
+        out.append("  end")
+    for d in by_place.get("", []):
+        out.append(f"  {ids[d['uuid']]}[{q('見つからない<br/>uuid ' + d['uuid'])}]:::missing")
+    for ln in g["links"]:
+        a, b = ids.get(ln["parent"]), ids.get(ln["child"])
+        if not (a and b):
+            continue
+        key = ln["key"] or "parent"
+        if ln["status"] == "ok":
+            out.append(f"  {a} -->|{q(key)}| {b}")
+        elif ln["status"] == "hash-differs":
+            out.append(f"  {a} -->|{q(key + ' ⚠ hash')}| {b}")
+        else:
+            out.append(f"  {a} -.->|{q(key + (' 見つからない' if ln['status'] == 'missing' else ' hash なし'))}| {b}")
+    if materials:
+        for i, m in enumerate(g["materials"]):
+            out.append(f"  m{i}([{q(m['name'] or m['uuid'][:8])}]):::material")
+            out += [f"  m{i} -.- {ids[u]}" for u in m["documents"] if u in ids]
+    out += ["  classDef missing stroke-dasharray: 5 5,stroke:#c00,color:#c00",
+            "  classDef material fill:#eef6ee,stroke:#5a5"]
+    return "\n".join(out) + "\n"
+
+
 def main(argv=None) -> int:
-    """python -m elabftw_toolkit.maiml check <files or folders> [--no-schema] [--info] [--json out.json] / xsd"""
+    """python -m elabftw_toolkit.maiml check <files or folders> [--no-schema] [--info] [--json out.json]
+    / graph <files or folders> [-o out.md] / xsd"""
     import argparse
     import json
     import sys
@@ -603,10 +757,33 @@ def main(argv=None) -> int:
     c.add_argument("--context", nargs="*", help="親を探すフォルダ（既定は指定したフォルダ・ファイルのあるフォルダ）")
     c.add_argument("--json", help="結果を JSON に書く")
     c.add_argument("--info", action="store_true", help="info（推奨の知らせ）も出す。既定は error と warning だけ")
+    g = sub.add_parser("graph", help="いろいろな場所にある MaiML のつながりを図（Mermaid）にする")
+    g.add_argument("paths", nargs="+", help="ファイルかフォルダ（いくつでも。フォルダごとに枠で囲む）")
+    g.add_argument("--context", nargs="*", help="文書を探すだけのフォルダ")
+    g.add_argument("--focus", nargs="*", help="このファイルか uuid とつながる文書だけを描く")
+    g.add_argument("--materials", action="store_true", help="2 つ以上の文書に出てくる material も描く")
+    g.add_argument("--direction", default="LR", choices=["LR", "TB"], help="LR＝左から右（既定）、TB＝上から下")
+    g.add_argument("-o", "--out", help="書き出し先（.md なら ```mermaid で囲む。無ければ画面に出す）")
+    g.add_argument("--json", help="つながりを JSON に書く（文書・置き場・親子・共通の material）")
     sub.add_parser("xsd", help="pymaiml に入っている maiml.xsd の場所を出す（エディタの XML 拡張に指定する）")
     a = ap.parse_args(argv)
     if a.cmd == "xsd":
         print(schema_path().as_posix())
+        return 0
+    if a.cmd == "graph":
+        gr = graph(a.paths, context=a.context, focus=a.focus)
+        text = to_mermaid(gr, materials=a.materials, direction=a.direction)
+        if a.out:
+            out = Path(a.out)
+            out.write_text(f"```mermaid\n{text}```\n" if out.suffix.lower() == ".md" else text, encoding="utf-8")
+        else:
+            sys.stdout.write(text)
+        if a.json:
+            Path(a.json).write_text(json.dumps(gr, ensure_ascii=False, indent=1), encoding="utf-8")
+        n = {s: sum(ln["status"] == s for ln in gr["links"]) for s in ("ok", "hash-differs", "no-hash", "missing")}
+        print(f"{len(gr['documents'])} documents in {len(gr['places'])} places: {len(gr['links'])} links "
+              f"(ok {n['ok']}, hash-differs {n['hash-differs']}, no-hash {n['no-hash']}, missing {n['missing']}), "
+              f"{sum(len(d['copies']) for d in gr['documents'])} copies", file=sys.stderr)
         return 0
     probs = check(a.paths, schema=not a.no_schema, context=a.context)
     for p in (probs if a.info else [p for p in probs if p["level"] != "info"]):                       # file:line:col: level: message [code]  (VS Code の problemMatcher で読める形)

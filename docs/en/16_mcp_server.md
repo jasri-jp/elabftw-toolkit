@@ -65,6 +65,8 @@ Start with `ELABFTW_READ_ONLY=1` and remove it once you are comfortable.
 | `get_structured_metadata` | Structured metadata as a **nested JSON object** and a **flat list of @ keys** |
 | `validate_structured_metadata` | Check structured metadata against a metadata schema (also works on a dict before writing) |
 | `read_maiml` | Read an attached MaiML and summarize document, materials, conditions, results (referenced files with SHA-256) and events (`maiml.read()`, [chapter 10](10_maiml_export.md)) |
+| `check_maiml` | Check MaiML files in folders on this computer and the links between them (`paths`: several places; `context`: folders only for looking up parents; `maiml.check()`, [chapter 10](10_maiml_export.md)) |
+| `maiml_graph` | Return how MaiML files spread over several places are linked, as JSON and a Mermaid diagram (`focus` narrows it to one document's links; with more than `max_documents` (default 300) documents the diagram is left out; `maiml.graph()`, [chapter 10](10_maiml_export.md)) |
 
 ### Write tools (disabled by `ELABFTW_READ_ONLY=1`)
 

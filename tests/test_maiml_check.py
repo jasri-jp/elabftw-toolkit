@@ -94,3 +94,63 @@ def test_entity_uuids_are_stable():
            d.creators[0].content.uuid] for d in docs]
     assert uu[0] == uu[1]
     assert uu[0][0] == maiml.stable_uuid(maiml.ENTITY_UUID_BASE, "owner", "ORG")
+
+
+# ---------------------------------------------------------------- graph(): files spread over several folders
+MEAS_UUID = "33333333-3333-5333-8333-333333333333"
+
+
+@pytest.fixture
+def spread(tmp_path):
+    """The hub in one folder (a shared drive), the measurement in another (ELN downloads), a copy of the hub in a third."""
+    hubs, eln, pub = tmp_path / "hubs", tmp_path / "eln", tmp_path / "public"
+    for d in (hubs, eln, pub):
+        d.mkdir()
+    hub = hubs / "hub.maiml"
+    hub.write_text(_doc(HUB_UUID, [("mat-raw", RAW_UUID, "Ag2O", {"ex:lot": "1"})]), encoding="utf-8")
+    (pub / "hub-copy.maiml").write_bytes(hub.read_bytes())
+    (eln / "meas.maiml").write_text(_doc(MEAS_UUID, [("mat-raw", RAW_UUID, "Ag2O", {"ex:lot": "1"})], _parent(hub)),
+                                    encoding="utf-8")
+    return hubs, eln, pub, hub
+
+
+def test_check_across_places(spread):
+    hubs, eln, pub, hub = spread
+    assert [p["code"] for p in maiml.check([eln], schema=False)] == ["parent-missing"]   # the hub lives elsewhere
+    assert maiml.check([eln], schema=False, context=[hubs]) == []
+
+
+def test_graph_links_places_and_copies(spread):
+    hubs, eln, pub, hub = spread
+    g = maiml.graph([hubs, eln, pub])
+    assert len(g["places"]) == 3
+    docs = {d["uuid"]: d for d in g["documents"]}
+    assert set(docs) == {HUB_UUID, MEAS_UUID}
+    assert len(docs[HUB_UUID]["copies"]) == 1 and docs[HUB_UUID]["copies"][0]["same"]
+    assert g["links"] == [{"child": MEAS_UUID, "parent": HUB_UUID, "key": "ex:raw", "status": "ok"}]
+    assert g["materials"][0]["uuid"] == RAW_UUID and len(g["materials"][0]["documents"]) == 2
+
+    text = maiml.to_mermaid(g, materials=True)
+    assert text.startswith("flowchart LR") and text.count("subgraph") == 2   # the copy has no box of its own
+    assert '-->|"ex:raw"|' in text and "ほかに 1 か所（同じ中身）" in text and "Ag2O" in text
+
+
+def test_graph_missing_and_changed_parent(spread):
+    hubs, eln, pub, hub = spread
+    g = maiml.graph([eln])
+    assert g["links"][0]["status"] == "missing"
+    assert ":::missing" in maiml.to_mermaid(g)
+    hub.write_text(hub.read_text(encoding="utf-8").replace("<value>1</value>", "<value>2</value>"), encoding="utf-8")
+    g = maiml.graph([eln, hubs])
+    assert g["links"][0]["status"] == "hash-differs" and "⚠ hash" in maiml.to_mermaid(g)
+
+
+def test_graph_focus_and_cli(spread, tmp_path, capsys):
+    hubs, eln, pub, hub = spread
+    (hubs / "other.maiml").write_text(_doc("66666666-6666-5666-8666-666666666666", []), encoding="utf-8")
+    g = maiml.graph([hubs, eln], focus=[str(eln / "meas.maiml")])
+    assert {d["uuid"] for d in g["documents"]} == {HUB_UUID, MEAS_UUID}       # "other" is not linked
+    out = tmp_path / "graph.md"
+    assert maiml.main(["graph", str(hubs), str(eln), "-o", str(out), "--json", str(tmp_path / "g.json")]) == 0
+    assert out.read_text(encoding="utf-8").startswith("```mermaid\nflowchart LR")
+    assert "3 documents in 2 places" in capsys.readouterr().err
