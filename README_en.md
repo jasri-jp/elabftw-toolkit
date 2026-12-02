@@ -23,7 +23,7 @@ Common tasks like creating entries from templates, reading and writing fields, a
 
 ## Installation
 
-Python 3.10 or later is required.
+Python 3.10 or later is required. Tested with eLabFTW 6.0.x (6.0.6), using REST API v2.
 
 ```bash
 python -m pip install elabftw-toolkit            # basic
@@ -87,6 +87,30 @@ elab.experiments.entry(exp_id).set_item_field_and_link(
 ```
 
 Names like `"Sample"`, `"Measurement"`, and `"Measurement test"` are examples. Use the names set up in your eLabFTW.
+
+## Command line
+
+| Command | What it does | More |
+| --- | --- | --- |
+| `elabftw-mcp` | Start the MCP server (needs `[mcp]`) | [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16) |
+| `python -m elabftw_toolkit.maiml check <folders…>` | Check MaiML files and the links between them (needs `[maiml]`) | [10. MaiML export](https://jasri-jp.github.io/elabftw-toolkit/en/manual/10) |
+| `python -m elabftw_toolkit.maiml graph <folders…>` | Draw the links between MaiML files in several places as a Mermaid diagram | [10. MaiML export](https://jasri-jp.github.io/elabftw-toolkit/en/manual/10) |
+| `python -m elabftw_toolkit.benten_schema check <folder>` | Check BENTEN metadata (`metadata.all.yml`) against the schema (needs `[benten]`) | [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16) |
+
+Every command lists its arguments with `--help`.
+
+## MCP server (use it from Claude and other AI assistants)
+
+Register `elabftw-mcp` in Claude Desktop or another MCP client, and the AI can read and write eLabFTW.
+
+| Kind | Tools |
+| --- | --- |
+| Read (10) | `list_categories`, `list_entries`, `get_entry`, `load_schema`, `validate_entry`, `get_structured_metadata`, `validate_structured_metadata`, `read_maiml`, `check_maiml`, `maiml_graph` |
+| Write (10) | `create_entry`, `update_fields`, `set_body`, `add_tags`, `update_status`, `add_link`, `upload_file`, `set_structured_metadata`, `lock_entry`, `unlock_entry` |
+
+- With `ELABFTW_READ_ONLY=1`, all write tools are disabled (previews with `dry_run=true` still work).
+- Write tools other than `lock_entry` / `unlock_entry` return only "old value → new value" with `dry_run=true`, and record the reason as a comment on the entry with `reason="…"`.
+- For setup and each tool's arguments, see [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16).
 
 ## User guide
 

@@ -23,7 +23,7 @@ eLabFTW の実験ノート（Experiment）と Resource / Database item を Pytho
 
 ## インストール
 
-Python 3.10 以上が必要です。
+Python 3.10 以上が必要です。eLabFTW は 6.0.x（6.0.6）で動作を確かめています（REST API v2 を使います）。
 
 ```bash
 python -m pip install elabftw-toolkit            # 基本
@@ -87,6 +87,30 @@ elab.experiments.entry(exp_id).set_item_field_and_link(
 ```
 
 `"試料"`・`"計測"`・`"計測試験"` などの名前は例です。お使いの eLabFTW の設定に合わせてください。
+
+## コマンドラインから使う
+
+| コマンド | できること | 詳しく |
+| --- | --- | --- |
+| `elabftw-mcp` | MCP サーバーを起動する（`[mcp]` が必要） | [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16) |
+| `python -m elabftw_toolkit.maiml check <フォルダ…>` | MaiML の形と、ファイルの間のつながりを確かめる（`[maiml]` が必要） | [10. MaiML への書き出し](https://jasri-jp.github.io/elabftw-toolkit/manual/10) |
+| `python -m elabftw_toolkit.maiml graph <フォルダ…>` | いろいろな置き場にある MaiML のつながりを Mermaid の図にする | [10. MaiML への書き出し](https://jasri-jp.github.io/elabftw-toolkit/manual/10) |
+| `python -m elabftw_toolkit.benten_schema check <フォルダ>` | BENTEN のメタデータ（`metadata.all.yml`）をスキーマで確かめる（`[benten]` が必要） | [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16) |
+
+どのコマンドも `--help` で引数の一覧を出せます。
+
+## MCP サーバー（Claude などの AI から使う）
+
+`elabftw-mcp` を Claude Desktop などに登録すると、AI が eLabFTW を読んだり書いたりできます。
+
+| 種類 | ツール |
+| --- | --- |
+| 読む（10） | `list_categories`・`list_entries`・`get_entry`・`load_schema`・`validate_entry`・`get_structured_metadata`・`validate_structured_metadata`・`read_maiml`・`check_maiml`・`maiml_graph` |
+| 書く（10） | `create_entry`・`update_fields`・`set_body`・`add_tags`・`update_status`・`add_link`・`upload_file`・`set_structured_metadata`・`lock_entry`・`unlock_entry` |
+
+- `ELABFTW_READ_ONLY=1` にすると、書くツールはすべて止まります（`dry_run=true` の下見はできます）。
+- `lock_entry` / `unlock_entry` 以外の書くツールは、`dry_run=true` で「前の値 → 新しい値」だけを返し、`reason="…"` で変更の理由を entry のコメントに残します。
+- 設定方法と各ツールの引数は [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16) を見てください。
 
 ## 利用者ガイド
 
