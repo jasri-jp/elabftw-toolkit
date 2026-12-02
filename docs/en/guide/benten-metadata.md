@@ -258,9 +258,9 @@ This is the example `metadata.all.yml` with four deliberate errors: a value not 
 | `Property … is not allowed.` | key not in the schema (`unknown`); put facility-specific items under `local:` |
 | `Missing property "…".` | required item missing (`required`); the squiggle is on the parent key (e.g. `data_info:`) |
 
-**Descriptions**: hover over a key to see the item name (Japanese), the English description, whether it is required and its type, the allowed values and an example.
+**Descriptions**: hover over a key to see the item name (Japanese), the English description, the schema's Key name with whether it is required and its type, the supplement (Misc), the allowed values and an example.
 
-![Hovering over access_rights: アクセス権限, required · keyword, allowed values close / open, example open](/screenshots/vscode-yaml-hover.png)
+![Hovering over access_rights: アクセス権限, @data_info@access_rights (required · keyword), supplement, allowed values open / close, example open](/screenshots/vscode-yaml-hover.png)
 
 **Completion**: clear a value and press `Ctrl+Space` to list the allowed values; at a key position it lists keys you have not written yet.
 

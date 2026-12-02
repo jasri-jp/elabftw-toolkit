@@ -259,9 +259,9 @@ data_info:
 | `Property … is not allowed.` | スキーマに無いキー（`unknown`）。施設ごとの項目は `local:` の下へ |
 | `Missing property "…".` | 必須の欠け（`required`）。波線は欠けたキーの親（例 `data_info:`）に出る |
 
-**説明を見る**：キーにマウスを乗せると、項目の名前（日本語）、英語の説明、必須かどうかと型、選べる値、例が出ます。
+**説明を見る**：キーにマウスを乗せると、項目の名前（日本語）、英語の説明、スキーマの Key name と必須かどうか・型、補足（Misc）、選べる値、例が出ます。
 
-![access_rights にマウスを乗せたところ。アクセス権限、required・keyword、選べる値 close / open、例 open](/screenshots/vscode-yaml-hover.png)
+![access_rights にマウスを乗せたところ。アクセス権限、@data_info@access_rights (required · keyword)、補足、選べる値 open / close、例 open](/screenshots/vscode-yaml-hover.png)
 
 **補う**：値を消して `Ctrl+Space` を押すと、選べる値が出ます。キーの位置で押すと、まだ書いていないキーが出ます。
 
