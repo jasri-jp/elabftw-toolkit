@@ -22,8 +22,7 @@ pip install 'elabftw-toolkit[mcp]'
       "env": {
         "ELABFTW_HOST_URL": "https://eln.example.org",
         "ELABFTW_KEY_FILE": "/path/to/api_key.txt",
-        "ELABFTW_TEAM": "Your Team Name",
-        "ELABFTW_READ_ONLY": "1"
+        "ELABFTW_TEAM": "Your Team Name"
       }
     }
   }
@@ -37,7 +36,7 @@ pip install 'elabftw-toolkit[mcp]'
 
 `command` は toolkit を入れた Python（conda なら `.../envs/<環境名>/python.exe`）を絶対パスで書くと確実。
 API キーは設定ファイルに直接書かず、`ELABFTW_KEY_FILE` でキーファイルを指すのがよい。
-はじめは `ELABFTW_READ_ONLY=1`（読むだけ）で試し、慣れてから外す。
+**既定は読むだけ**。書き込みを使う人だけ `ELABFTW_ALLOW_WRITE=1`（添付も使うなら `ELABFTW_UPLOAD_DIR`）を足す（後述の「安全のための既定」）。
 
 ## 環境変数
 
@@ -48,7 +47,10 @@ API キーは設定ファイルに直接書かず、`ELABFTW_KEY_FILE` でキー
 | `ELABFTW_TEAM` | ○ | チーム名（eLabFTW の表示名と同じ） |
 | `ELABFTW_SCHEMA` | — | ELN のスキーマ（`.xlsx` / `.json`、[15 章](15_確かめと計画.md)）。`validate_entry` が使う |
 | `ELABFTW_SM_SCHEMA` | — | structured_metadata のスキーマ。省略時は同梱の BENTEN スキーマ（後述） |
-| `ELABFTW_READ_ONLY` | — | `1` で書き込みツールを止める（`dry_run=true` の下見はできる） |
+| `ELABFTW_ALLOW_WRITE` | — | `1` で書き込みツールが使える。**無ければ読むだけ**（`dry_run=true` の下見はできる） |
+| `ELABFTW_READ_ONLY` | — | `1` なら `ELABFTW_ALLOW_WRITE=1` があっても読むだけ |
+| `ELABFTW_UPLOAD_DIR` | — | `upload_file` が添付してよいファイルのフォルダ（いくつもなら Windows は `;`、macOS・Linux は `:` で区切る）。**無ければ `upload_file` は使えない** |
+| `ELABFTW_SCHEMA_DIR` | — | `load_schema` と `schema_path` が読んでよいフォルダ（`.xlsx` / `.json` だけ）。`ELABFTW_SCHEMA`・`ELABFTW_SM_SCHEMA` のあるフォルダはいつでも読める |
 | `ELABFTW_MCP_USER` | — | `reason` を付けた書き込みの記録コメントと監査ログに「担当者」として書く名前 |
 | `ELABFTW_MCP_AUDIT` | — | ツールの呼び出しの監査ログ。`meta`（既定）: 本文・構造化メタデータ・長い文字は長さとハッシュだけ、`fields` は名前だけ残す。`full`: 引数をそのまま残す。`off`: 残さない |
 | `ELABFTW_MCP_AUDIT_DIR` | — | 監査ログの置き場所。既定は `%LOCALAPPDATA%\elabftw-toolkit\mcp-audit`（Windows 以外は `~/.local/state/elabftw-toolkit/mcp-audit`）。月ごとの `YYYY-MM.jsonl` |
@@ -77,7 +79,7 @@ eLabFTW のタイトル・本文・コメントは利用者の書いたものな
 | `check_maiml` | この PC のフォルダにある MaiML と、ファイルの間のつながりを確かめる（`paths` にいくつもの置き場、`context` に親を探すだけのフォルダ。[10 章](10_MaiMLへの書き出し.md) の `maiml.check()`） |
 | `maiml_graph` | いろいろな置き場にある MaiML のつながりを、JSON と Mermaid の図で返す（`focus` で 1 つの文書とつながるものに絞る。文書が `max_documents`（既定 300）より多いと図は省く。[10 章](10_MaiMLへの書き出し.md) の `maiml.graph()`） |
 
-### 書くツール（`ELABFTW_READ_ONLY=1` で止まる）
+### 書くツール（`ELABFTW_ALLOW_WRITE=1` のときだけ）
 
 | ツール | 機能 |
 | --- | --- |
@@ -87,7 +89,7 @@ eLabFTW のタイトル・本文・コメントは利用者の書いたものな
 | `add_tags` | タグを足す |
 | `update_status` | status を変える |
 | `add_link` | 別の entry へのリンクを足す |
-| `upload_file` | ローカルのファイルを添付する（同じ名前のファイルは置き換え） |
+| `upload_file` | ローカルのファイルを添付する（`ELABFTW_UPLOAD_DIR` の中のファイルだけ。同じ名前のファイルは置き換え） |
 | `set_structured_metadata` | structured_metadata を書く（既定はマージ、`overwrite=true` で置き換え） |
 | `lock_entry` / `unlock_entry` | lock をかける / 外す |
 
@@ -100,6 +102,28 @@ eLabFTW のタイトル・本文・コメントは利用者の書いたものな
 | `unlock=true` | lock されている entry を一時的に外して書き、終わったら lock を戻す |
 
 サーバーは Claude に「書く前に `dry_run=true` で下見して利用者に見せ、`reason` を付ける」よう指示している。
+
+### 安全のための既定
+
+どのツールを呼ぶかは AI が決める。ELN の本文や添付に AI あての指示が書かれていると、AI がそれに従ってしまうことがある（プロンプトインジェクション）。そのため、何も設定しなければ安全側で動く。
+
+- **書き込みは、設定した人だけ**：既定は読むだけ（書くツールはエラーを返す。`dry_run=true` の下見はできる）。登録・修正に使う人だけ `ELABFTW_ALLOW_WRITE=1` を足す。共用の API キーやデモでは足さない（`ELABFTW_READ_ONLY=1` を置いておくと、`ELABFTW_ALLOW_WRITE` があっても読むだけになる）。
+- **ローカルのファイルは、決めたフォルダの中だけ**：`upload_file` は `ELABFTW_UPLOAD_DIR` の中、`load_schema` と `schema_path` は `ELABFTW_SCHEMA_DIR`（と `ELABFTW_SCHEMA`・`ELABFTW_SM_SCHEMA` のフォルダ）の中だけを読む。`..` やショートカット（シンボリックリンク）で外に出るパスも断る。鍵ファイルなどが ELN に上がるのを防ぐ。
+- `check_maiml` / `maiml_graph` は、渡したフォルダの `.maiml` だけを読み、つながり（uuid・SHA-256）を返す（ELN には書かない）。
+
+書き込みと添付を使う人の例：
+
+```json
+"env": {
+  "ELABFTW_HOST_URL": "https://eln.example.org",
+  "ELABFTW_KEY_FILE": "/path/to/api_key.txt",
+  "ELABFTW_TEAM": "Your Team Name",
+  "ELABFTW_ALLOW_WRITE": "1",
+  "ELABFTW_UPLOAD_DIR": "C:/Users/you/eln-uploads"
+}
+```
+
+> 0.1.6 までは、`ELABFTW_READ_ONLY` が無ければ書き込めた。書き込みを使っていた人は `ELABFTW_ALLOW_WRITE=1`（添付には `ELABFTW_UPLOAD_DIR`）を足す。
 
 ## 使用例
 
@@ -174,7 +198,7 @@ Python からは `benten_schema.flatten_at(dict)` で同じ一覧が得られる
 ### メタデータスキーマで確かめる（BENTEN スキーマ、任意）
 
 toolkit には BENTEN のメタデータスキーマ（`metadata_schema-2021.06.07.xlsx` を JSON にしたもの、150 項目）が同梱されている。
-BENTEN 以外のデータでは使わなくてよい。同じ形の Excel / JSON を作れば、自分のスキーマでも確かめられる（`ELABFTW_SM_SCHEMA` か `schema_path`）。
+BENTEN 以外のデータでは使わなくてよい。同じ形の Excel / JSON を作れば、自分のスキーマでも確かめられる（`ELABFTW_SM_SCHEMA` か `schema_path`。`schema_path` は `ELABFTW_SCHEMA_DIR` か `ELABFTW_SM_SCHEMA` と同じフォルダのファイルだけ）。
 
 ```python
 from elabftw_toolkit import benten_schema as bs
@@ -234,6 +258,8 @@ mcp = build_server(
     instructions="原料（items「原料」）→ 測定（experiments「測定」）。登録が済んだら status を「完了」にする。",
     on_write=lambda kind, entry_id: print("changed", kind, entry_id),   # 検索用のキャッシュを直すなど
     protected_tags=["公開"],   # 人が判断して付けるタグ。add_tags / create_entry では付けられない（下見でも断る）
+    # read_only を渡さなければ ELABFTW_ALLOW_WRITE=1 のときだけ書ける。upload_dirs=[…] / schema_dirs=[…] で
+    # 読んでよいフォルダを決めることもできる（渡さなければ ELABFTW_UPLOAD_DIR / ELABFTW_SCHEMA_DIR）
 )
 
 @mcp.tool()

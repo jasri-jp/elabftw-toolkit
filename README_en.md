@@ -108,7 +108,8 @@ Register `elabftw-mcp` in Claude Desktop or another MCP client, and the AI can r
 | Read (10) | `list_categories`, `list_entries`, `get_entry`, `load_schema`, `validate_entry`, `get_structured_metadata`, `validate_structured_metadata`, `read_maiml`, `check_maiml`, `maiml_graph` |
 | Write (10) | `create_entry`, `update_fields`, `set_body`, `add_tags`, `update_status`, `add_link`, `upload_file`, `set_structured_metadata`, `lock_entry`, `unlock_entry` |
 
-- With `ELABFTW_READ_ONLY=1`, all write tools are disabled (previews with `dry_run=true` still work).
+- The server only reads by default. Write tools work only with `ELABFTW_ALLOW_WRITE=1` (previews with `dry_run=true` always work; `ELABFTW_READ_ONLY=1` keeps it read-only).
+- `upload_file` reads only files inside `ELABFTW_UPLOAD_DIR`; `load_schema` and `schema_path` only inside `ELABFTW_SCHEMA_DIR` (and the folders of `ELABFTW_SCHEMA` / `ELABFTW_SM_SCHEMA`).
 - Write tools other than `lock_entry` / `unlock_entry` return only "old value → new value" with `dry_run=true`, and record the reason as a comment on the entry with `reason="…"`.
 - Tool calls are written to an audit log (`ELABFTW_MCP_AUDIT`; by default bodies and similar are kept only as length + hash). When eLabFTW cannot be reached, tools return an error instead of "no results".
 - For setup and each tool's arguments, see [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16).
