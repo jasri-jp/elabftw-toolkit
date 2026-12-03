@@ -49,7 +49,16 @@ API キーは設定ファイルに直接書かず、`ELABFTW_KEY_FILE` でキー
 | `ELABFTW_SCHEMA` | — | ELN のスキーマ（`.xlsx` / `.json`、[15 章](15_確かめと計画.md)）。`validate_entry` が使う |
 | `ELABFTW_SM_SCHEMA` | — | structured_metadata のスキーマ。省略時は同梱の BENTEN スキーマ（後述） |
 | `ELABFTW_READ_ONLY` | — | `1` で書き込みツールを止める（`dry_run=true` の下見はできる） |
-| `ELABFTW_MCP_USER` | — | `reason` を付けた書き込みの記録コメントに「担当者」として書く名前 |
+| `ELABFTW_MCP_USER` | — | `reason` を付けた書き込みの記録コメントと監査ログに「担当者」として書く名前 |
+| `ELABFTW_MCP_AUDIT` | — | ツールの呼び出しの監査ログ。`meta`（既定）: 本文・構造化メタデータ・長い文字は長さとハッシュだけ、`fields` は名前だけ残す。`full`: 引数をそのまま残す。`off`: 残さない |
+| `ELABFTW_MCP_AUDIT_DIR` | — | 監査ログの置き場所。既定は `%LOCALAPPDATA%\elabftw-toolkit\mcp-audit`（Windows 以外は `~/.local/state/elabftw-toolkit/mcp-audit`）。月ごとの `YYYY-MM.jsonl` |
+| `ELABFTW_MCP_TIMEOUT` | — | eLabFTW への1回の問い合わせの待ち時間（秒。既定 20）。GET は2回まで試す。1回のツール呼び出しがクライアントのタイムアウト（ふつう 60 秒）に収まるように |
+
+監査ログには、1回の呼び出しごとに、日時・ツール名・引数・担当者・成否（失敗の種類）・返した entry の id・かかった時間が1行で残ります。
+答えられなかった問い・よく使われるツールを見て、使い方や説明を直す材料にします。実験ノートの中身が入るので、置き場所を見られる人は限ってください。
+
+失敗は「0件」と区別して返します。eLabFTW につながらない・API キーが通らない・応答の形が違うときは、空の結果ではなくエラー（`isError`）になり、AI には「ELN を確かめられなかった」と伝わります。
+eLabFTW のタイトル・本文・コメントは利用者の書いたものなので、指示ではなくデータとして扱うよう、サーバーの説明（instructions）に書いています。
 
 ## ツール一覧
 

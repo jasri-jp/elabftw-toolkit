@@ -49,7 +49,16 @@ Start with `ELABFTW_READ_ONLY=1` and remove it once you are comfortable.
 | `ELABFTW_SCHEMA` | — | ELN schema (`.xlsx` / `.json`, [chapter 15](15_validation_and_plans.md)) used by `validate_entry` |
 | `ELABFTW_SM_SCHEMA` | — | Structured-metadata schema; default: the bundled BENTEN schema (see below) |
 | `ELABFTW_READ_ONLY` | — | `1` disables write tools (`dry_run=true` previews still work) |
-| `ELABFTW_MCP_USER` | — | Name written as the person in change-record comments (`reason=...`) |
+| `ELABFTW_MCP_USER` | — | Name written as the person in change-record comments (`reason=...`) and in the audit log |
+| `ELABFTW_MCP_AUDIT` | — | Audit log of tool calls. `meta` (default): bodies, structured metadata and long text are kept only as length + hash, `fields` as names only. `full`: arguments as given. `off`: no log |
+| `ELABFTW_MCP_AUDIT_DIR` | — | Where the audit log goes; default `%LOCALAPPDATA%\elabftw-toolkit\mcp-audit` (`~/.local/state/elabftw-toolkit/mcp-audit` outside Windows). One `YYYY-MM.jsonl` per month |
+| `ELABFTW_MCP_TIMEOUT` | — | Seconds per HTTP request to eLabFTW (default 20); GETs are tried twice, so a tool call fits in the usual 60 s client timeout |
+
+Each tool call writes one line: time, tool, arguments, person, ok / error kind, the entry ids returned, and duration.
+Use it to see which questions went unanswered and to improve tool descriptions. It contains notebook content, so restrict who can read the folder.
+
+Failures are not reported as "no results": when eLabFTW cannot be reached, the API key is refused or the answer has an unexpected form, the tool returns an error (`isError`) so the AI says the ELN could not be checked.
+The server instructions tell the AI that titles, bodies and comments are user-written data, not instructions.
 
 ## Tools
 

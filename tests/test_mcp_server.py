@@ -19,6 +19,11 @@ def call(server, name, **args):
     return json.loads(out[0].text)
 
 
+@pytest.fixture(autouse=True)
+def _audit_to_tmp(tmp_path, monkeypatch):  # 試験の呼び出しを本物の監査ログに書かない
+    monkeypatch.setenv("ELABFTW_MCP_AUDIT_DIR", str(tmp_path))
+
+
 @pytest.fixture
 def server(fake):
     elab, eln = fake
@@ -86,7 +91,7 @@ def test_read_only_blocks_writes_but_not_dry_run(fake):
     eln.add("items", make_entry(5, "ZnO", "原料", {"purity": "99%"}))
     srv = build_server(client=lambda: elab, read_only=True)
     assert call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "1"}, dry_run=True)["dry_run"]
-    with pytest.raises(Exception):  # noqa: B017  (mcp wraps the message differently per version)
+    with pytest.raises(Exception, match="Read-only mode"):  # 文面が AI まで届くこと（ToolError）
         call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "1"})
     assert eln.writes == []
 
@@ -110,6 +115,57 @@ def test_validate_structured_metadata_dict(server):
     r = call(srv, "validate_structured_metadata", structured_metadata=md)
     assert not r["ok"]
     assert r["counts"]["enum"] == 1 and r["counts"]["local"] == 1
+
+
+def _audit(tmp_path):
+    return [json.loads(x) for f in sorted(tmp_path.glob("*.jsonl")) for x in f.read_text(encoding="utf-8").splitlines()]
+
+
+def test_audit_log_keeps_calls_but_not_body(fake, tmp_path, monkeypatch):
+    monkeypatch.setenv("ELABFTW_MCP_AUDIT_DIR", str(tmp_path))
+    monkeypatch.delenv("ELABFTW_MCP_AUDIT", raising=False)
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料", {"purity": "99%"}))
+    srv = build_server(client=lambda: elab)
+    call(srv, "get_entry", kind="items", entry_id=5)
+    call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "secret-value"}, dry_run=True)
+    call(srv, "set_body", kind="items", entry_id=5, body_html="<p>未公開の結果</p>", dry_run=True)
+    log = _audit(tmp_path)
+    assert [r["tool"] for r in log] == ["get_entry", "update_fields", "set_body"]
+    assert log[0]["ok"] and log[0]["ids"] == [5] and log[0]["ms"] >= 0
+    assert log[1]["args"]["fields"] == ["purity"] and log[1]["dry_run"]
+    text = json.dumps(log, ensure_ascii=False)
+    assert "secret-value" not in text and "未公開の結果" not in text
+    assert set(log[2]["args"]["body_html"]) == {"len", "sha256"}
+
+
+def test_audit_off_and_failure_is_an_error_not_empty(fake, tmp_path, monkeypatch):
+    import requests
+
+    monkeypatch.setenv("ELABFTW_MCP_AUDIT_DIR", str(tmp_path))
+    elab, _ = fake
+
+    def down(*a, **k):
+        raise requests.ConnectionError("connection refused")
+
+    monkeypatch.setattr(elab, "get", down)
+    srv = build_server(client=lambda: elab)
+    with pytest.raises(Exception, match="could not be reached"):
+        call(srv, "list_entries", kind="items")
+    assert _audit(tmp_path)[-1]["error"] == "unreachable"
+    monkeypatch.setenv("ELABFTW_MCP_AUDIT", "off")
+    n = len(_audit(tmp_path))
+    with pytest.raises(Exception):  # noqa: B017
+        call(srv, "list_entries", kind="items")
+    assert len(_audit(tmp_path)) == n
+
+
+def test_write_tools_are_marked(server):
+    srv, _ = server
+    tools = {t.name: t for t in asyncio.run(srv.list_tools())}
+    assert tools["get_entry"].annotations.read_only_hint is True
+    assert tools["set_body"].annotations.read_only_hint is False and tools["set_body"].annotations.destructive_hint
+    assert tools["add_tags"].annotations.destructive_hint is False
 
 
 def test_maiml_tools_across_folders(server, tmp_path):

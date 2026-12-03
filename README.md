@@ -110,6 +110,7 @@ elab.experiments.entry(exp_id).set_item_field_and_link(
 
 - `ELABFTW_READ_ONLY=1` にすると、書くツールはすべて止まります（`dry_run=true` の下見はできます）。
 - `lock_entry` / `unlock_entry` 以外の書くツールは、`dry_run=true` で「前の値 → 新しい値」だけを返し、`reason="…"` で変更の理由を entry のコメントに残します。
+- ツールの呼び出しは監査ログ（`ELABFTW_MCP_AUDIT`。既定では本文などは長さとハッシュだけ）に残ります。eLabFTW につながらないときは「0件」ではなくエラーを返します。
 - 設定方法と各ツールの引数は [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16) を見てください。
 
 ## 利用者ガイド

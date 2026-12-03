@@ -110,6 +110,7 @@ Register `elabftw-mcp` in Claude Desktop or another MCP client, and the AI can r
 
 - With `ELABFTW_READ_ONLY=1`, all write tools are disabled (previews with `dry_run=true` still work).
 - Write tools other than `lock_entry` / `unlock_entry` return only "old value → new value" with `dry_run=true`, and record the reason as a comment on the entry with `reason="…"`.
+- Tool calls are written to an audit log (`ELABFTW_MCP_AUDIT`; by default bodies and similar are kept only as length + hash). When eLabFTW cannot be reached, tools return an error instead of "no results".
 - For setup and each tool's arguments, see [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16).
 
 ## User guide
