@@ -24,11 +24,18 @@ def _audit_to_tmp(tmp_path, monkeypatch):  # 試験の呼び出しを本物の�
     monkeypatch.setenv("ELABFTW_MCP_AUDIT_DIR", str(tmp_path))
 
 
+@pytest.fixture(autouse=True)
+def _clean_env(monkeypatch):
+    for v in ("ELABFTW_ALLOW_WRITE", "ELABFTW_READ_ONLY", "ELABFTW_UPLOAD_DIR", "ELABFTW_SCHEMA_DIR",
+              "ELABFTW_SCHEMA", "ELABFTW_SM_SCHEMA"):
+        monkeypatch.delenv(v, raising=False)
+
+
 @pytest.fixture
 def server(fake):
     elab, eln = fake
     eln.add("items", make_entry(5, "ZnO", "原料", {"purity": "99%"}, tags="BENTEN公開|Zn", items_links=[7]))
-    return build_server(client=lambda: elab), eln
+    return build_server(client=lambda: elab, read_only=False), eln
 
 
 def test_get_entry_reads_tags_and_links(server):
@@ -59,7 +66,7 @@ def test_on_write_is_called_after_writes_only(fake):
     elab, eln = fake
     eln.add("items", make_entry(5, "ZnO", "原料", {"purity": "99%"}))
     seen = []
-    srv = build_server(client=lambda: elab, on_write=lambda k, i: seen.append((k, i)))
+    srv = build_server(client=lambda: elab, read_only=False, on_write=lambda k, i: seen.append((k, i)))
     call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "1"}, dry_run=True)
     assert seen == []
     call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "1"})
@@ -69,7 +76,7 @@ def test_on_write_is_called_after_writes_only(fake):
 def test_protected_tags_are_refused_even_in_dry_run(fake):
     elab, eln = fake
     eln.add("items", make_entry(5, "ZnO", "原料"))
-    srv = build_server(client=lambda: elab, protected_tags=["公開"])
+    srv = build_server(client=lambda: elab, read_only=False, protected_tags=["公開"])
     for args in ({"dry_run": True}, {}):
         with pytest.raises(Exception):  # noqa: B017
             call(srv, "add_tags", kind="items", entry_id=5, tags=["Zn", "公開"], **args)
@@ -191,3 +198,93 @@ def test_maiml_tools_across_folders(server, tmp_path):
     assert g["mermaid"].startswith("flowchart LR") and len(g["places"]) == 2 and g["materials"]
     g = call(srv, "maiml_graph", paths=[str(hubs), str(eln)], max_documents=1)
     assert g["mermaid"] == "" and "focus" in g["note"] and "materials" not in g
+
+
+# ── 安全側の既定: 書き込みは ELABFTW_ALLOW_WRITE=1 のときだけ、ローカルのファイルは決めたフォルダの中だけ ──
+
+def _blocked(srv, eln):
+    with pytest.raises(Exception):  # noqa: B017
+        call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "1"})
+    assert eln.writes == []
+
+
+def test_write_is_off_by_default(fake):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料", {"purity": "99%"}))
+    srv = build_server(client=lambda: elab)
+    assert call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "1"}, dry_run=True)["dry_run"]
+    _blocked(srv, eln)
+
+
+def test_allow_write_env_enables_and_read_only_wins(fake, monkeypatch):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料", {"purity": "99%"}))
+    monkeypatch.setenv("ELABFTW_ALLOW_WRITE", "1")
+    monkeypatch.setenv("ELABFTW_READ_ONLY", "1")
+    _blocked(build_server(client=lambda: elab), eln)
+    monkeypatch.delenv("ELABFTW_READ_ONLY")
+    assert call(build_server(client=lambda: elab), "update_fields", kind="items", entry_id=5,
+                fields={"purity": "1"})["updated"]
+
+
+@pytest.fixture
+def files(tmp_path):
+    up = tmp_path / "uploads"
+    up.mkdir()
+    (up / "result.csv").write_text("a,b\n1,2\n", encoding="utf-8")
+    secret = tmp_path / "secret.txt"
+    secret.write_text("key", encoding="utf-8")
+    return up, secret
+
+
+def test_upload_needs_upload_dir(server, files):
+    srv, eln = server
+    up, _ = files
+    r = call(srv, "upload_file", kind="items", entry_id=5, file_path=str(up / "result.csv"))
+    assert "ELABFTW_UPLOAD_DIR" in r["error"] and eln.writes == []
+
+
+def test_upload_only_inside_upload_dir(fake, files, monkeypatch):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料"))
+    up, secret = files
+    monkeypatch.setenv("ELABFTW_UPLOAD_DIR", str(up))
+    srv = build_server(client=lambda: elab, read_only=False)
+    for bad in (str(secret), str(up / ".." / "secret.txt")):
+        for dry in (True, False):
+            r = call(srv, "upload_file", kind="items", entry_id=5, file_path=bad, dry_run=dry)
+            assert "outside" in r["error"], bad
+    assert eln.writes == []
+    assert "not found" in call(srv, "upload_file", kind="items", entry_id=5, file_path=str(up / "none.csv"))["error"]
+    r = call(srv, "upload_file", kind="items", entry_id=5, file_path=str(up / "result.csv"))
+    assert r["uploaded"] == "result.csv"
+
+
+def test_schema_paths_only_inside_schema_dir(server, files, tmp_path, monkeypatch):
+    srv, eln = server
+    _, secret = files
+    for tool, args in (("load_schema", {"path": str(secret)}),
+                       ("validate_entry", {"kind": "items", "entry_id": 5, "schema_path": str(secret)}),
+                       ("validate_structured_metadata", {"structured_metadata": {}, "schema_path": str(secret)})):
+        assert "ELABFTW_SCHEMA_DIR" in call(srv, tool, **args)["error"], tool
+    sdir = tmp_path / "schemas"
+    sdir.mkdir()
+    (sdir / "notes.txt").write_text("x", encoding="utf-8")
+    srv2 = build_server(client=lambda: None, schema_dirs=[sdir])
+    assert "outside" in call(srv2, "load_schema", path=str(secret))["error"]
+    assert ".xlsx" in call(srv2, "load_schema", path=str(sdir / "notes.txt"))["error"]
+
+
+def test_schema_env_folders_are_allowed(fake, tmp_path, monkeypatch):
+    from elabftw_toolkit import mcp_server as ms
+
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir()
+    b.mkdir()
+    (a / "x.json").write_text("{}", encoding="utf-8")
+    (b / "y.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("ELABFTW_SCHEMA", str(a / "eln_schema.json"))
+    monkeypatch.setenv("ELABFTW_SM_SCHEMA", str(b / "sm.json"))
+    dirs = ms._dirs_from_env("ELABFTW_SCHEMA_DIR") + ms._parent_of_env("ELABFTW_SCHEMA") + ms._parent_of_env("ELABFTW_SM_SCHEMA")
+    for p in (a / "x.json", b / "y.json"):
+        assert ms._checked_file(str(p), dirs, "ELABFTW_SCHEMA_DIR", (".json",)) == p.resolve()

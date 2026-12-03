@@ -117,7 +117,7 @@ Start from the BENTEN schema Excel ([BENTEN metadata and schema](/en/guide/bente
 
 With the MCP server ([chapter 16](16_mcp_server.md)), Claude Desktop can edit the ELN.
 
-- Start with `ELABFTW_READ_ONLY=1` and only read
+- It only reads by default. Add `ELABFTW_ALLOW_WRITE=1` only when you want it to write (put files to attach in `ELABFTW_UPLOAD_DIR`)
 - When writing, have the AI preview with `dry_run=true` and show old value → new value before it writes
 - Have it pass `reason`, so why the entry changed is kept as a comment (the person is `ELABFTW_MCP_USER`)
 - People decide the publication tags (whether something may go outside). Do not let the AI set them

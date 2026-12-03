@@ -22,8 +22,7 @@ Add the following to `claude_desktop_config.json` and restart Claude Desktop.
       "env": {
         "ELABFTW_HOST_URL": "https://eln.example.org",
         "ELABFTW_KEY_FILE": "/path/to/api_key.txt",
-        "ELABFTW_TEAM": "Your Team Name",
-        "ELABFTW_READ_ONLY": "1"
+        "ELABFTW_TEAM": "Your Team Name"
       }
     }
   }
@@ -37,7 +36,7 @@ Add the following to `claude_desktop_config.json` and restart Claude Desktop.
 
 Use the absolute path of the Python that has the toolkit installed as `command` (for conda: `.../envs/<name>/python.exe`).
 Point `ELABFTW_KEY_FILE` at a key file instead of writing the API key into the config.
-Start with `ELABFTW_READ_ONLY=1` and remove it once you are comfortable.
+**The server is read-only by default.** Add `ELABFTW_ALLOW_WRITE=1` (and `ELABFTW_UPLOAD_DIR` for attachments) only for people who write through it (see [Safe defaults](#safe-defaults)).
 
 ## Environment variables
 
@@ -48,7 +47,10 @@ Start with `ELABFTW_READ_ONLY=1` and remove it once you are comfortable.
 | `ELABFTW_TEAM` | yes | Team name as shown in eLabFTW |
 | `ELABFTW_SCHEMA` | — | ELN schema (`.xlsx` / `.json`, [chapter 15](15_validation_and_plans.md)) used by `validate_entry` |
 | `ELABFTW_SM_SCHEMA` | — | Structured-metadata schema; default: the bundled BENTEN schema (see below) |
-| `ELABFTW_READ_ONLY` | — | `1` disables write tools (`dry_run=true` previews still work) |
+| `ELABFTW_ALLOW_WRITE` | — | `1` enables the write tools. **Without it the server only reads** (`dry_run=true` previews still work) |
+| `ELABFTW_READ_ONLY` | — | `1` keeps it read-only even if `ELABFTW_ALLOW_WRITE=1` |
+| `ELABFTW_UPLOAD_DIR` | — | Folder(s) `upload_file` may attach from (several: `;` on Windows, `:` on macOS/Linux). **Without it `upload_file` is refused** |
+| `ELABFTW_SCHEMA_DIR` | — | Folder(s) `load_schema` and `schema_path` may read (`.xlsx` / `.json` only). The folders of `ELABFTW_SCHEMA` and `ELABFTW_SM_SCHEMA` are always allowed |
 | `ELABFTW_MCP_USER` | — | Name written as the person in change-record comments (`reason=...`) and in the audit log |
 | `ELABFTW_MCP_AUDIT` | — | Audit log of tool calls. `meta` (default): bodies, structured metadata and long text are kept only as length + hash, `fields` as names only. `full`: arguments as given. `off`: no log |
 | `ELABFTW_MCP_AUDIT_DIR` | — | Where the audit log goes; default `%LOCALAPPDATA%\elabftw-toolkit\mcp-audit` (`~/.local/state/elabftw-toolkit/mcp-audit` outside Windows). One `YYYY-MM.jsonl` per month |
@@ -77,7 +79,7 @@ The server instructions tell the AI that titles, bodies and comments are user-wr
 | `check_maiml` | Check MaiML files in folders on this computer and the links between them (`paths`: several places; `context`: folders only for looking up parents; `maiml.check()`, [chapter 10](10_maiml_export.md)) |
 | `maiml_graph` | Return how MaiML files spread over several places are linked, as JSON and a Mermaid diagram (`focus` narrows it to one document's links; with more than `max_documents` (default 300) documents the diagram is left out; `maiml.graph()`, [chapter 10](10_maiml_export.md)) |
 
-### Write tools (disabled by `ELABFTW_READ_ONLY=1`)
+### Write tools (only with `ELABFTW_ALLOW_WRITE=1`)
 
 | Tool | What it does |
 | --- | --- |
@@ -87,7 +89,7 @@ The server instructions tell the AI that titles, bodies and comments are user-wr
 | `add_tags` | Add tags |
 | `update_status` | Change the status |
 | `add_link` | Link to another entry |
-| `upload_file` | Attach a local file (a file with the same name is replaced) |
+| `upload_file` | Attach a local file from `ELABFTW_UPLOAD_DIR` (a file with the same name is replaced) |
 | `set_structured_metadata` | Write structured metadata (merge by default, `overwrite=true` replaces) |
 | `lock_entry` / `unlock_entry` | Lock / unlock |
 
@@ -100,6 +102,28 @@ Most write tools share these arguments:
 | `unlock=true` | Temporarily unlock a locked entry, write, and restore the lock |
 
 The server instructs Claude to preview with `dry_run=true`, show the plan to the user, and pass `reason`.
+
+### Safe defaults
+
+The AI client decides which tools to call, and text in ELN entries or attachments can try to steer it (prompt injection). So with nothing configured, the server stays on the safe side.
+
+- **Writing is opt-in.** By default the server only reads (write tools return an error; `dry_run=true` previews still work). Add `ELABFTW_ALLOW_WRITE=1` only for people who register or fix entries through the AI, never for shared keys or demos (`ELABFTW_READ_ONLY=1` keeps it read-only even if `ELABFTW_ALLOW_WRITE` is set).
+- **Local files only from named folders.** `upload_file` reads only inside `ELABFTW_UPLOAD_DIR`; `load_schema` and `schema_path` only inside `ELABFTW_SCHEMA_DIR` (and the folders of `ELABFTW_SCHEMA` / `ELABFTW_SM_SCHEMA`). Paths escaping with `..` or symbolic links are refused, so key files and other private files cannot end up in the ELN.
+- `check_maiml` / `maiml_graph` read only the `.maiml` files in the folders you pass and return how they link (uuid, SHA-256); they never write to the ELN.
+
+Example for someone who writes and attaches files:
+
+```json
+"env": {
+  "ELABFTW_HOST_URL": "https://eln.example.org",
+  "ELABFTW_KEY_FILE": "/path/to/api_key.txt",
+  "ELABFTW_TEAM": "Your Team Name",
+  "ELABFTW_ALLOW_WRITE": "1",
+  "ELABFTW_UPLOAD_DIR": "C:/Users/you/eln-uploads"
+}
+```
+
+> Up to 0.1.6 the server could write unless `ELABFTW_READ_ONLY` was set. If you used the write tools, add `ELABFTW_ALLOW_WRITE=1` (and `ELABFTW_UPLOAD_DIR` for attachments).
 
 ## Example conversations
 
@@ -175,7 +199,7 @@ In Python, `benten_schema.flatten_at(dict)` returns the same list.
 
 The toolkit bundles the BENTEN metadata schema (`metadata_schema-2021.06.07.xlsx` exported to JSON, 150 items).
 You do not need it for non-BENTEN data. Any Excel / JSON file in the same format works as your own schema
-(`ELABFTW_SM_SCHEMA` or `schema_path`).
+(`ELABFTW_SM_SCHEMA` or `schema_path`; `schema_path` must be inside `ELABFTW_SCHEMA_DIR` or the folder of `ELABFTW_SM_SCHEMA`).
 
 ```python
 from elabftw_toolkit import benten_schema as bs
@@ -235,6 +259,8 @@ mcp = build_server(
     instructions="Raw materials (items 'Raw') → measurements (experiments 'Measurement'). Set status 'Done' when registered.",
     on_write=lambda kind, entry_id: print("changed", kind, entry_id),   # e.g. refresh a search cache
     protected_tags=["Public"],   # tags only people decide on; add_tags / create_entry refuse them (even in dry runs)
+    # without read_only=..., writing needs ELABFTW_ALLOW_WRITE=1. upload_dirs=[...] / schema_dirs=[...] set the
+    # folders local files may come from (default: ELABFTW_UPLOAD_DIR / ELABFTW_SCHEMA_DIR)
 )
 
 @mcp.tool()

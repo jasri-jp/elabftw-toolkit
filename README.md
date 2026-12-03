@@ -108,7 +108,8 @@ elab.experiments.entry(exp_id).set_item_field_and_link(
 | 読む（10） | `list_categories`・`list_entries`・`get_entry`・`load_schema`・`validate_entry`・`get_structured_metadata`・`validate_structured_metadata`・`read_maiml`・`check_maiml`・`maiml_graph` |
 | 書く（10） | `create_entry`・`update_fields`・`set_body`・`add_tags`・`update_status`・`add_link`・`upload_file`・`set_structured_metadata`・`lock_entry`・`unlock_entry` |
 
-- `ELABFTW_READ_ONLY=1` にすると、書くツールはすべて止まります（`dry_run=true` の下見はできます）。
+- 既定は読むだけです。書くツールは `ELABFTW_ALLOW_WRITE=1` を設定したときだけ使えます（`dry_run=true` の下見はいつでもできます。`ELABFTW_READ_ONLY=1` があれば読むだけ）。
+- `upload_file` は `ELABFTW_UPLOAD_DIR` のフォルダの中のファイルだけを、`load_schema` と `schema_path` は `ELABFTW_SCHEMA_DIR`（と `ELABFTW_SCHEMA`・`ELABFTW_SM_SCHEMA` のフォルダ）の中だけを読みます。
 - `lock_entry` / `unlock_entry` 以外の書くツールは、`dry_run=true` で「前の値 → 新しい値」だけを返し、`reason="…"` で変更の理由を entry のコメントに残します。
 - ツールの呼び出しは監査ログ（`ELABFTW_MCP_AUDIT`。既定では本文などは長さとハッシュだけ）に残ります。eLabFTW につながらないときは「0件」ではなくエラーを返します。
 - 設定方法と各ツールの引数は [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16) を見てください。

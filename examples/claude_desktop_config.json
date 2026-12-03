@@ -1,6 +1,6 @@
 {
   "_comment": "Claude Desktop MCP server configuration example for elabftw-toolkit.",
-  "_usage": "Copy the 'mcpServers' block into your claude_desktop_config.json and adjust the values.",
+  "_usage": "Copy the 'mcpServers' block into your claude_desktop_config.json and adjust the values. The server only reads unless ELABFTW_ALLOW_WRITE is 1; upload_file attaches only files inside ELABFTW_UPLOAD_DIR.",
   "_config_file_location": {
     "macOS": "~/Library/Application Support/Claude/claude_desktop_config.json",
     "Windows": "%APPDATA%\\Claude\\claude_desktop_config.json"
@@ -14,7 +14,9 @@
         "ELABFTW_API_KEY": "your-api-key-here",
         "ELABFTW_TEAM": "Your Team Name",
         "_optional_ELABFTW_SCHEMA": "C:/path/to/eln_schema.xlsx",
-        "_optional_ELABFTW_READ_ONLY": "1"
+        "_optional_ELABFTW_SCHEMA_DIR": "C:/path/to/schemas",
+        "_optional_ELABFTW_ALLOW_WRITE": "1",
+        "_optional_ELABFTW_UPLOAD_DIR": "C:/path/to/eln-uploads"
       }
     }
   }
