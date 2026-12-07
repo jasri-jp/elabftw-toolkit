@@ -58,6 +58,17 @@ def test_build_log_links_local_files_under_timestamped_names(files):
     assert "20261207-140305_spectrum.csv" in b.markdown and "](fig.png)" not in b.markdown
 
 
+def test_links_that_only_work_on_this_pc_become_text(files):
+    md = "[コード](src/a.py:12) [サイト](https://example.org) [見出し](#x) [データ](spectrum.csv) ![図](fig.png)"
+    soup = BeautifulSoup(build_log(md, base_dir=files, at=AT, urls={"20261207-140305_fig.png": "f.png"}).html,
+                         "html.parser")
+    hrefs = [a["href"] for a in soup.find_all("a")]
+    assert "src/a.py:12" not in hrefs and "コード" in soup.get_text()
+    assert "https://example.org" in hrefs and "#x" in hrefs
+    assert "f.png" in hrefs                                  # 画像に付けたリンクは残る
+    assert any("spectrum.csv" in h for h in hrefs)
+
+
 def test_missing_attachment_is_an_error(files):
     with pytest.raises(FileNotFoundError):
         build_log("x", attachments=["nope.csv"], base_dir=files)

@@ -177,11 +177,15 @@ def build_log(
 
     soup = BeautifulSoup(_markdown_it().render(block.markdown), "html.parser")
     _style(soup)
-    for tag, attr in (("img", "src"), ("a", "href")):
+    # リンクを先に、画像をあとに（画像に付けるリンクを、ここで外さないように）
+    for tag, attr in (("a", "href"), ("img", "src")):
         for el in soup.find_all(tag):
             ref = el.get(attr, "")
             p = _local_file(ref, base)
             if p is None:
+                # この PC の外では開けないリンク（無いファイル、file.py:12 など）は文字だけ残す
+                if tag == "a" and not _URL.match(ref):
+                    el.unwrap()
                 continue
             block.refs[ref] = p.resolve()
             el[attr] = url_for(p)

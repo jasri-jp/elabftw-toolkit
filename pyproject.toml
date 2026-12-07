@@ -57,6 +57,7 @@ benten = [
 elabftw-mcp = "elabftw_toolkit.mcp_server:main"
 elabftw-maiml = "elabftw_toolkit.maiml:cli"
 elabftw-benten = "elabftw_toolkit.benten_schema:cli"
+elabftw-log = "elabftw_toolkit.transcripts:cli"
 
 [tool.pytest.ini_options]
 # tests/live/ は実際の eLabFTW サーバーに書き込むスクリプトなので pytest では集めない

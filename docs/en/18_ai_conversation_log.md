@@ -3,7 +3,8 @@
 When you work with Claude or another AI through MCP during an experiment, analysis steps, tables, plots and
 conclusions come up as you go. They are valuable know-how, but copying them into the notebook later takes time
 and rarely happens. `append_log` takes the Markdown the AI wrote (text, tables, code, images) and **appends it
-to the end of the body as one block**.
+to the end of the body as one block**. Conversations held where the MCP server is not connected (claude.ai, another
+Claude Code session, other AIs) are imported with the `elabftw-log` command (see "Importing conversations held elsewhere" below).
 
 ## Quick start
 
@@ -123,6 +124,80 @@ entry.append_log("FeO E0 is 7118.6 eV (7118.4 was misread)", title="FeO E0",
 - When no log matches, nothing is written and an error is returned.
 - In `list_logs`, a corrected log lists its corrections in `corrected_by`; the AI is told to read them before relying on it.
 - MCP has no tool that rewrites or deletes logs. People can edit the body in eLabFTW (its revision history is kept).
+
+## Importing conversations held elsewhere (elabftw-log)
+
+Conversations in claude.ai or in another Claude Code session, without the eLabFTW MCP server, are imported with
+the `elabftw-log` command. Whatever the source, the result is the same block `append_log` writes, so reading
+earlier logs and corrections work on it too.
+
+| Source | Command |
+| --- | --- |
+| Markdown copied from a chat (any AI) | `elabftw-log markdown chat.md --experiment 101` |
+| Markdown on the clipboard (Windows) | `Get-Clipboard -Raw \| elabftw-log markdown - --experiment 101` |
+| A Claude Code session | `elabftw-log claude-code latest --experiment 101` |
+| A claude.ai conversation | `elabftw-log claude-ai conversations.json --conversation "XANES" --experiment 101` |
+
+### Claude Code sessions
+
+Claude Code keeps conversations in `~/.claude/projects/<project folder name>/<session id>.jsonl`.
+Run the command in the project folder to find its sessions.
+
+```
+elabftw-log claude-code --list                       # sessions, newest first
+elabftw-log claude-code latest --preview out.html    # check how the newest session will look
+elabftw-log claude-code 3fdd9cb6 --experiment 101 --dry-run
+elabftw-log claude-code 3fdd9cb6 --experiment 101 --reason "analysis record"
+```
+
+- Included: your messages (also those sent while Claude was working), Claude's replies, images returned by tools (plots, screenshots).
+- Left out: Claude's thinking, system notices, the summaries made when a long conversation is compacted, subagent conversations (`--sidechains` includes them).
+- Tool calls are shortened to their names and gist on one line (`--tools full` shows input and the first 40 lines of the result, `--tools none` hides them).
+- Narrow long sessions with `--since 14:00` or `--last 3` (from the last three questions on).
+
+### claude.ai conversations
+
+Pick one conversation from `conversations.json` in the zip that claude.ai's Settings → Privacy → Export data sends you.
+
+```
+elabftw-log claude-ai conversations.json --list
+elabftw-log claude-ai conversations.json --conversation "XANES" --experiment 101 --dry-run
+```
+
+- `--conversation` takes part of the conversation's name or the start of its uuid.
+- SVG artifacts come in as images, code artifacts as titled code blocks.
+- Files attached to the conversation appear only as "（添付: name）". Their contents and plot images may not be in the export: download what you need and add it with `--attach`.
+
+### Summary in the body, the whole conversation attached
+
+A whole conversation makes a long body. With `--summary` (a Markdown summary):
+
+- body: the summary, the figures from the conversation, and a link to the whole conversation;
+- attachments: the whole conversation (`conversation.md`) and the figures.
+
+A good summary is Claude's own: at the end of the original conversation, ask it to sum up purpose, what was done,
+results and conclusions for the notebook, and save the reply. `elabftw-log` does not call an AI itself.
+
+### Common options
+
+| Option | Meaning |
+| --- | --- |
+| `--experiment ID` / `--item ID` | the entry to append to |
+| `--team` | team name (default: `ELABFTW_TEAM`); host and key come from `ELABFTW_HOST_URL` / `ELABFTW_API_KEY` (a `.env` in the current folder is read) |
+| `--title` | heading title (default: the conversation's title) |
+| `--summary FILE` | summary for the body; the whole conversation is attached |
+| `--attach FILE…` | files to attach as well |
+| `--author` | author (default: `ELABFTW_LOG_AUTHOR` or `ELABFTW_MCP_USER`) |
+| `--collapsed` | append the block closed |
+| `--corrects AT` | append as a correction of an earlier log |
+| `--reason` | record the change as a comment on the entry |
+| `--dry-run` | write nothing; show the gist of what would be appended |
+| `--preview out.html` | write nothing to eLabFTW; write how it looks to an HTML file |
+
+Conversations may hold passwords, unrelated talk or long tool output: check with `--preview` or `--dry-run` first.
+Claude Code session files and the claude.ai export have no published format; when one cannot be read, nothing is written and an error is shown.
+
+Made-up conversations to try it with are in [examples/ai_log](https://github.com/jasri-jp/elabftw-toolkit/tree/main/examples/ai_log) (`python make_samples.py` writes `sample_claude_code.jsonl` and `sample_conversations.json`).
 
 ## Checking how it looks (without eLabFTW)
 
