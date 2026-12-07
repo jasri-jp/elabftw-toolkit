@@ -1,0 +1,62 @@
+[
+ {
+  "id": "6f00cafe-0000-4000-8000-000000000004",
+  "title": "XANES の規格化",
+  "create_time": 1796360400,
+  "update_time": 1796360410,
+  "current_node": "n2",
+  "mapping": {
+   "n0": {
+    "id": "n0",
+    "parent": null,
+    "children": [],
+    "message": {
+     "author": {
+      "role": "system"
+     },
+     "create_time": 1796360400,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       ""
+      ]
+     }
+    }
+   },
+   "n1": {
+    "id": "n1",
+    "parent": "n0",
+    "children": [],
+    "message": {
+     "author": {
+      "role": "user"
+     },
+     "create_time": 1796360401,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "XANES の規格化の手順を箇条書きで"
+      ]
+     }
+    }
+   },
+   "n2": {
+    "id": "n2",
+    "parent": "n1",
+    "children": [],
+    "message": {
+     "author": {
+      "role": "assistant"
+     },
+     "create_time": 1796360410,
+     "content": {
+      "content_type": "text",
+      "parts": [
+       "1. プリエッジを直線で引く\n2. ポストエッジを多項式で引く\n3. 段差を 1 にそろえる"
+      ]
+     }
+    }
+   }
+  }
+ }
+]

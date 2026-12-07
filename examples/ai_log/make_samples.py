@@ -1,13 +1,18 @@
 """Write made-up conversations to try elabftw-log with (no real session or export needed).
 
-    python make_samples.py     -> sample_claude_code.jsonl / sample_conversations.json
+    python make_samples.py     -> sample_claude_code.jsonl / sample_conversations.json / sample_codex.jsonl
+                                  sample_gemini.json / sample_chat.jsonl / sample_chatgpt.json
 
 Then, for example:
     elabftw-log claude-code sample_claude_code.jsonl --preview out/cc.html
     elabftw-log claude-ai sample_conversations.json --list
     elabftw-log claude-ai sample_conversations.json --conversation XANES --preview out/ai.html
+    elabftw-log codex sample_codex.jsonl --preview out/codex.html
+    elabftw-log gemini sample_gemini.json --preview out/gemini.html
+    elabftw-log json sample_chat.jsonl --assistant Kimi --preview out/chat.html
+    elabftw-log json sample_chatgpt.json --preview out/chatgpt.html
 
-They follow the shape of a Claude Code session file and of a claude.ai export (conversations.json).
+They follow the shape of each tool's session file or export, as far as it is known (none is documented).
 """
 import base64
 import json
@@ -56,4 +61,80 @@ conversations = [{
     ]}]
 (here / "sample_conversations.json").write_text(json.dumps(conversations, ensure_ascii=False, indent=1),
                                                 encoding="utf-8")
-print("wrote sample_claude_code.jsonl / sample_conversations.json")
+
+# Codex（~/.codex/sessions/.../rollout-*.jsonl と同じ形）
+def codex(t, kind, payload):
+    return {"timestamp": t, "type": kind, "payload": payload}
+
+
+codex_rows = [
+    codex("2026-12-07T06:00:00Z", "session_meta", {"id": "0190aaaa-0000-7000-8000-000000000002", "cwd": "C:\\work\\xanes"}),
+    codex("2026-12-07T06:00:00Z", "response_item", {"type": "message", "role": "developer",
+                                                    "content": [{"type": "input_text", "text": "<permissions instructions>..."}]}),
+    codex("2026-12-07T06:00:00Z", "response_item", {"type": "message", "role": "user",
+                                                    "content": [{"type": "input_text", "text": "<environment_context>...</environment_context>"}]}),
+    codex("2026-12-07T06:00:01Z", "response_item", {"type": "message", "role": "user",
+                                                    "content": [{"type": "input_text", "text": "fe_k_xanes.csv の E0 を表にして"}]}),
+    codex("2026-12-07T06:00:01Z", "event_msg", {"type": "user_message", "message": "fe_k_xanes.csv の E0 を表にして"}),
+    codex("2026-12-07T06:00:03Z", "response_item", {"type": "reasoning", "summary": [], "content": None}),
+    codex("2026-12-07T06:00:04Z", "response_item", {"type": "function_call", "name": "shell_command", "call_id": "c1",
+                                                    "arguments": json.dumps({"command": "python e0.py fe_k_xanes.csv"})}),
+    codex("2026-12-07T06:00:06Z", "response_item", {"type": "function_call_output", "call_id": "c1",
+                                                    "output": "Fe foil 7112.0\nFeO 7118.4\nFe2O3 7122.6"}),
+    codex("2026-12-07T06:00:08Z", "response_item", {"type": "message", "role": "assistant", "phase": "final_answer",
+                                                    "content": [{"type": "output_text", "text": "## E0\n\n" + table}]}),
+]
+(here / "sample_codex.jsonl").write_text(
+    "\n".join(json.dumps(r, ensure_ascii=False) for r in codex_rows) + "\n", encoding="utf-8")
+
+# Gemini CLI（~/.gemini/tmp/<project>/chats/session-*.json と同じ形）
+gemini = {
+    "sessionId": "8c1d0000-0000-4000-8000-000000000003", "projectHash": "0" * 64,
+    "startTime": "2026-12-07T07:00:00Z", "lastUpdated": "2026-12-07T07:00:30Z",
+    "messages": [
+        {"id": "m1", "timestamp": "2026-12-07T07:00:00Z", "type": "user",
+         "content": [{"text": "プロットを作って、Fe2O3 のプリエッジを見せて"}]},
+        {"id": "m2", "timestamp": "2026-12-07T07:00:10Z", "type": "gemini", "content": "プロットを作ります。",
+         "thoughts": [{"subject": "計画", "description": "matplotlib で描く", "timestamp": "2026-12-07T07:00:05Z"}],
+         "toolCalls": [{"id": "tc1", "name": "run_shell_command", "args": {"command": "python make_plot.py"},
+                        "status": "success", "displayName": "Shell", "description": "python make_plot.py",
+                        "result": [{"functionResponse": {"id": "tc1", "name": "run_shell_command",
+                                                         "response": {"output": "wrote fe_k_xanes.png"}}}]}]},
+        {"id": "m3", "timestamp": "2026-12-07T07:00:30Z", "type": "gemini",
+         "content": "fe_k_xanes.png に書きました。Fe2O3 は 7114 eV 付近に小さなプリエッジがあります。"},
+    ]}
+(here / "sample_gemini.json").write_text(json.dumps(gemini, ensure_ascii=False, indent=1), encoding="utf-8")
+
+# role と content の並び（OpenAI 形式。Kimi など多くのツールのログもこの形に近い）
+chat = [
+    {"role": "system", "content": "You are a helpful assistant."},
+    {"role": "user", "content": "Fe の価数と E0 の関係を一言で"},
+    {"role": "assistant", "content": [{"type": "think", "think": "..."},
+                                      {"type": "text", "text": "価数が 1 上がると E0 はおよそ 4〜6 eV 上がります。"}]},
+    {"role": "user", "content": [{"type": "text", "text": "このプロットも説明して"},
+                                 {"type": "image_url", "image_url": {"url": "data:image/png;base64," + png}}]},
+    {"role": "assistant", "content": "", "tool_calls": [{"id": "k1", "type": "function",
+                                                        "function": {"name": "read_csv", "arguments": "{\"path\": \"fe_k_xanes.csv\"}"}}]},
+    {"role": "tool", "tool_call_id": "k1", "content": "energy_eV,Fe foil,FeO,Fe2O3 ..."},
+    {"role": "assistant", "content": "3 本の吸収端が、価数の順に右へずれています。"},
+]
+(here / "sample_chat.jsonl").write_text(
+    "\n".join(json.dumps(r, ensure_ascii=False) for r in chat) + "\n", encoding="utf-8")
+
+# ChatGPT の書き出し（conversations.json。発言は mapping の木）
+def node(nid, parent, role, text, t):
+    return nid, {"id": nid, "parent": parent, "children": [],
+                 "message": {"author": {"role": role}, "create_time": t,
+                             "content": {"content_type": "text", "parts": [text]}}}
+
+
+nodes = dict([node("n0", None, "system", "", 1796360400),
+              node("n1", "n0", "user", "XANES の規格化の手順を箇条書きで", 1796360401),
+              node("n2", "n1", "assistant", "1. プリエッジを直線で引く\n2. ポストエッジを多項式で引く\n3. 段差を 1 にそろえる",
+                   1796360410)])
+chatgpt = [{"id": "6f00cafe-0000-4000-8000-000000000004", "title": "XANES の規格化", "create_time": 1796360400,
+            "update_time": 1796360410, "current_node": "n2", "mapping": nodes}]
+(here / "sample_chatgpt.json").write_text(json.dumps(chatgpt, ensure_ascii=False, indent=1), encoding="utf-8")
+
+print("wrote sample_claude_code.jsonl / sample_conversations.json / sample_codex.jsonl / sample_gemini.json"
+      " / sample_chat.jsonl / sample_chatgpt.json")

@@ -1,0 +1,60 @@
+{
+ "sessionId": "8c1d0000-0000-4000-8000-000000000003",
+ "projectHash": "0000000000000000000000000000000000000000000000000000000000000000",
+ "startTime": "2026-12-07T07:00:00Z",
+ "lastUpdated": "2026-12-07T07:00:30Z",
+ "messages": [
+  {
+   "id": "m1",
+   "timestamp": "2026-12-07T07:00:00Z",
+   "type": "user",
+   "content": [
+    {
+     "text": "プロットを作って、Fe2O3 のプリエッジを見せて"
+    }
+   ]
+  },
+  {
+   "id": "m2",
+   "timestamp": "2026-12-07T07:00:10Z",
+   "type": "gemini",
+   "content": "プロットを作ります。",
+   "thoughts": [
+    {
+     "subject": "計画",
+     "description": "matplotlib で描く",
+     "timestamp": "2026-12-07T07:00:05Z"
+    }
+   ],
+   "toolCalls": [
+    {
+     "id": "tc1",
+     "name": "run_shell_command",
+     "args": {
+      "command": "python make_plot.py"
+     },
+     "status": "success",
+     "displayName": "Shell",
+     "description": "python make_plot.py",
+     "result": [
+      {
+       "functionResponse": {
+        "id": "tc1",
+        "name": "run_shell_command",
+        "response": {
+         "output": "wrote fe_k_xanes.png"
+        }
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "m3",
+   "timestamp": "2026-12-07T07:00:30Z",
+   "type": "gemini",
+   "content": "fe_k_xanes.png に書きました。Fe2O3 は 7114 eV 付近に小さなプリエッジがあります。"
+  }
+ ]
+}

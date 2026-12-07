@@ -30,6 +30,7 @@ dependencies = [
     "requests",
     "beautifulsoup4",
     "markdown-it-py",
+    "zstandard; python_version < '3.14'",
     "pillow",
     "urllib3",
     "ipython",
