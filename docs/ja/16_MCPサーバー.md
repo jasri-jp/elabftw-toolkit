@@ -90,6 +90,7 @@ eLabFTW のタイトル・本文・コメントは利用者の書いたものな
 | `update_status` | status を変える |
 | `add_link` | 別の entry へのリンクを足す |
 | `upload_file` | ローカルのファイルを添付する（`ELABFTW_UPLOAD_DIR` の中のファイルだけ。同じ名前のファイルは置き換え） |
+| `append_log` | 会話の記録（文章・表・プロット）を本文の**末尾に追記**する。参照する画像やデータ（`ELABFTW_UPLOAD_DIR` の中だけ）は日時つきの名前で添付する（[18 章](18_AIとのやりとりを残す.md)） |
 | `set_structured_metadata` | structured_metadata を書く（既定はマージ、`overwrite=true` で置き換え） |
 | `lock_entry` / `unlock_entry` | lock をかける / 外す |
 
@@ -140,6 +141,10 @@ eLabFTW のタイトル・本文・コメントは利用者の書いたものな
 
 「分析結果の CSV を entry 42 に添付して」
   → upload_file
+
+「いまの解析の結果とプロットを実験 101 に残して」
+  → append_log(kind="experiments", entry_id=101, markdown="…", dry_run=true)   … 追記する中身を見せる
+  → append_log(…, reason="測定中の解析")
 ```
 
 ## structured_metadata（構造化メタデータ）

@@ -154,3 +154,6 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# examples/ai_log/preview.py の出力
+/examples/ai_log/out/

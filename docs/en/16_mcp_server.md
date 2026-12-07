@@ -90,6 +90,7 @@ The server instructions tell the AI that titles, bodies and comments are user-wr
 | `update_status` | Change the status |
 | `add_link` | Link to another entry |
 | `upload_file` | Attach a local file from `ELABFTW_UPLOAD_DIR` (a file with the same name is replaced) |
+| `append_log` | Append a record of the conversation (text, tables, plots) to the **end** of the body; the images and data it refers to are attached from `ELABFTW_UPLOAD_DIR` under time-stamped names ([chapter 18](18_ai_conversation_log.md)) |
 | `set_structured_metadata` | Write structured metadata (merge by default, `overwrite=true` replaces) |
 | `lock_entry` / `unlock_entry` | Lock / unlock |
 
@@ -140,6 +141,10 @@ Example for someone who writes and attaches files:
 
 "Attach analysis.csv to entry 42"
   → upload_file
+
+"Keep this analysis and its plot in experiment 101"
+  → append_log(kind="experiments", entry_id=101, markdown="…", dry_run=true)   … show what will be appended
+  → append_log(…, reason="analysis during the beamtime")
 ```
 
 ## Structured metadata

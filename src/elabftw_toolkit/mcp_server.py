@@ -67,6 +67,7 @@ BASE_INSTRUCTIONS = (
     "Tools for reading and writing an eLabFTW electronic lab notebook. "
     "kind is 'items' (resources / database) or 'experiments'; their IDs are separate number series. "
     "Use list_categories / list_entries to find entries and get_entry for details. "
+    "append_log keeps a record of this conversation (text, tables, plots) at the end of an entry body. "
     "validate_entry checks extra fields against an ELN schema; get_structured_metadata / "
     "validate_structured_metadata read and check the structured metadata (e.g. metadata.all.yml). "
     "read_maiml reads a MaiML file attached to an entry; check_maiml and maiml_graph check and draw how MaiML "
@@ -121,7 +122,7 @@ def _checked_file(file_path: str, dirs: list[Path], var: str, suffixes: tuple[st
 
 
 # 監査ログ: meta では本文・構造化メタデータ・長い文字は長さとハッシュだけ、fields は名前だけ残す（実験ノートは機密）
-_HIDDEN_ARGS = {"body_html", "structured_metadata"}
+_HIDDEN_ARGS = {"body_html", "structured_metadata", "markdown"}
 
 
 def _audit_level() -> str:
@@ -682,6 +683,51 @@ def build_server(
             return _j({"error": str(ex)})
         return write(kind, entry_id, lambda ent, **kw: ent.files.upload(path, comment=comment, **kw),
                      dry_run=dry_run, reason=reason, unlock=unlock, done={"uploaded": path.name})
+
+    @tool(write=True)
+    def append_log(kind: str, entry_id: int, markdown: str, title: str = "",
+                   attachments: list[str] | None = None, base_dir: str | None = None,
+                   collapsed: bool = False, unlock: bool = False, dry_run: bool = False,
+                   reason: str | None = None) -> str:
+        """Append a log of this conversation to the END of an entry body; nothing already there changes.
+
+        Use it when the user asks to keep what was found or done in the notebook. Write the markdown
+        as a notebook record, not a transcript: purpose, what was tried, results (Markdown tables),
+        plots, and conclusions / next steps. Plots: save them as PNG (or SVG) files on this computer
+        and reference them as ![caption](path); data files can be linked as [name](path) or listed in
+        attachments (e.g. the CSV behind a plot, or an interactive Plotly .html). Those files must be in
+        the upload folder (ELABFTW_UPLOAD_DIR); relative paths are resolved from base_dir (default: the
+        first upload folder). They are uploaded under time-stamped names and the links point to them.
+        Long logs, code and wide tables scroll inside their own box.
+        """
+        from elabftw_toolkit.logbook import build_log
+
+        attachments = list(attachments or [])
+        if base_dir is None and up_dirs:
+            base_dir = str(up_dirs[0])
+        kw = dict(title=title, attachments=attachments, base_dir=base_dir, collapsed=collapsed,
+                  author=os.environ.get("ELABFTW_MCP_USER", ""))
+        # 添付するローカルのファイルは upload_file と同じく、決めたフォルダの中だけ（下見でも断る）
+        try:
+            for path in build_log(markdown, **kw).uploads:
+                _checked_file(str(path), up_dirs, "ELABFTW_UPLOAD_DIR")
+        except (PermissionError, FileNotFoundError) as ex:
+            return _j({"error": str(ex)})
+        if not dry_run:
+            guard_write()
+        ent = elab().entry(_norm(kind), entry_id)
+        kw["comment"] = "AI log via MCP"
+        with contextlib.redirect_stdout(sys.stderr):
+            if dry_run:
+                out = ent.append_log(markdown, dry_run=True, **kw)
+            elif unlock:
+                with ent.unlocked():
+                    out = ent.append_log(markdown, record=record(reason), **kw)
+            else:
+                out = ent.append_log(markdown, record=record(reason), **kw)
+        if not dry_run:
+            wrote(ent.kind, entry_id)
+        return _j({**out, "entry_id": entry_id})
 
     @tool(write=True, destructive=True)
     def set_structured_metadata(kind: str, entry_id: int, structured_metadata: dict, overwrite: bool = False,

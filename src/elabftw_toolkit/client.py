@@ -501,6 +501,15 @@ class _EntryCommon:
             raise ValueError("patch() needs at least one attribute to update.")
         return _http.api_patch(self._client.api_client, f"/{self.kind}/{self.id}", fields)
 
+    def append_log(self, markdown: str, **kwargs):
+        """Append an AI conversation log (Markdown with tables and plots) to the end of the body.
+
+        See logbook.append_log for the arguments (title, attachments, base_dir, dry_run, record, ...).
+        """
+        from .logbook import append_log
+
+        return append_log(self, markdown, **kwargs)
+
     @property
     def fields(self):
         """Read and write extra_fields as {field name: value} (ExtraFields).

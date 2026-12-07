@@ -21,6 +21,7 @@ nav:
       - 15. 確かめと計画: ja/15_確かめと計画.md
       - 16. MCP サーバー: ja/16_MCPサーバー.md
       - 17. AI と一緒に作る: ja/17_AIと一緒に作る.md
+      - 18. AI とのやりとりを残す: ja/18_AIとのやりとりを残す.md
   - English:
       - 1. Getting started: en/01_getting_started.md
       - 2. Entries and fields: en/02_entries_and_fields.md
@@ -39,3 +40,4 @@ nav:
       - 15. Validation and plans: en/15_validation_and_plans.md
       - 16. MCP server: en/16_mcp_server.md
       - 17. Working with AI: en/17_working_with_ai.md
+      - 18. Keeping AI conversations: en/18_ai_conversation_log.md

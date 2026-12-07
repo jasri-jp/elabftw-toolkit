@@ -29,6 +29,7 @@ dependencies = [
     "python-dotenv",
     "requests",
     "beautifulsoup4",
+    "markdown-it-py",
     "pillow",
     "urllib3",
     "ipython",

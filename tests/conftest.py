@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import sys
 from unittest import mock
 
@@ -72,6 +73,13 @@ class FakeELN:
             raise LookupError(f"{kind}/{eid} がありません")
         return copy.deepcopy(self.entries[(kind, eid)])
 
+    def api_patch(self, api_client, path, body):
+        parts = path.strip("/").split("/")
+        key = (parts[0], int(parts[1]))
+        self.entries[key].update(body)
+        self.writes.append(("patch", key, body))
+        return copy.deepcopy(self.entries[key])
+
     def api_post(self, api_client, path, body):
         parts = path.strip("/").split("/")
         key = (parts[0], int(parts[1]))
@@ -129,7 +137,16 @@ def fake():
 
     def files_service(entry):
         svc = mock.Mock()
-        svc.upload.side_effect = lambda paths, **kw: eln.writes.append(("upload", (entry.kind, entry.id), paths))
+
+        def upload(paths, **kw):
+            eln.writes.append(("upload", (entry.kind, entry.id), paths))
+            e = eln.entries.get((entry.kind, entry.id))
+            if e is not None:
+                for p in [paths] if isinstance(paths, (str, os.PathLike)) else list(paths):
+                    name = os.path.basename(p)
+                    e.setdefault("uploads", []).append({"real_name": name, "long_name": f"ab/{name}.bin"})
+
+        svc.upload.side_effect = upload
         return svc
 
     def lock_raw(want):
@@ -155,13 +172,13 @@ def fake():
         ns._categories.id.side_effect = lambda title, **kw: 3
 
     with mock.patch.object(_http, "api_get", side_effect=eln.api_get), \
-            mock.patch.object(_http, "api_post", side_effect=eln.api_post), \
+            mock.patch.object(_http, "api_post", side_effect=eln.api_post),             mock.patch.object(_http, "api_patch", side_effect=eln.api_patch), \
             mock.patch.object(metadata_utils._BaseMetadata, "get", lambda self: eln.metadata_get(self)), \
             mock.patch.object(metadata_utils._BaseMetadata, "update",
                               lambda self, u, **kw: eln.metadata_update(self, u, **kw)), \
             mock.patch.object(client_module._ItemEntry, "_links_service", property(links_service)), \
             mock.patch.object(client_module._ExperimentEntry, "_links_service", property(links_service)), \
-            mock.patch.object(client_module._ItemEntry, "_files_service", property(files_service)), \
+            mock.patch.object(client_module._ItemEntry, "_files_service", property(files_service)),             mock.patch.object(client_module._ExperimentEntry, "_files_service", property(files_service)), \
             mock.patch.object(client_module._ItemEntry, "_lock_raw", lock_raw(True)), \
             mock.patch.object(client_module._ItemEntry, "_unlock_raw", lock_raw(False)):
         yield elab, eln

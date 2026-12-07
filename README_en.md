@@ -106,7 +106,7 @@ Register `elabftw-mcp` in Claude Desktop or another MCP client, and the AI can r
 | Kind | Tools |
 | --- | --- |
 | Read (10) | `list_categories`, `list_entries`, `get_entry`, `load_schema`, `validate_entry`, `get_structured_metadata`, `validate_structured_metadata`, `read_maiml`, `check_maiml`, `maiml_graph` |
-| Write (10) | `create_entry`, `update_fields`, `set_body`, `add_tags`, `update_status`, `add_link`, `upload_file`, `set_structured_metadata`, `lock_entry`, `unlock_entry` |
+| Write (11) | `create_entry`, `update_fields`, `set_body`, `append_log`, `add_tags`, `update_status`, `add_link`, `upload_file`, `set_structured_metadata`, `lock_entry`, `unlock_entry` |
 
 - The server only reads by default. Write tools work only with `ELABFTW_ALLOW_WRITE=1` (previews with `dry_run=true` always work; `ELABFTW_READ_ONLY=1` keeps it read-only).
 - `upload_file` reads only files inside `ELABFTW_UPLOAD_DIR`; `load_schema` and `schema_path` only inside `ELABFTW_SCHEMA_DIR` (and the folders of `ELABFTW_SCHEMA` / `ELABFTW_SM_SCHEMA`).

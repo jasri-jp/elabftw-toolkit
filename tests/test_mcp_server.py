@@ -288,3 +288,46 @@ def test_schema_env_folders_are_allowed(fake, tmp_path, monkeypatch):
     dirs = ms._dirs_from_env("ELABFTW_SCHEMA_DIR") + ms._parent_of_env("ELABFTW_SCHEMA") + ms._parent_of_env("ELABFTW_SM_SCHEMA")
     for p in (a / "x.json", b / "y.json"):
         assert ms._checked_file(str(p), dirs, "ELABFTW_SCHEMA_DIR", (".json",)) == p.resolve()
+
+
+def test_append_log_tool_appends_and_hides_the_log_in_the_audit_log(fake, tmp_path):
+    elab, eln = fake
+    e = make_entry(42, "測定", "XAFS")
+    e["body"] = "<p>本文</p>"
+    eln.add("experiments", e)
+    (tmp_path / "fig.png").write_bytes(b"png")
+    srv = build_server(client=lambda: elab, read_only=False, upload_dirs=[tmp_path])
+    md = "結果\n\n![図](fig.png)"
+    plan = call(srv, "append_log", kind="experiments", entry_id=42, markdown=md, dry_run=True)
+    assert plan["dry_run"] and eln.writes == []   # base_dir の既定は upload フォルダ
+    r = call(srv, "append_log", kind="experiments", entry_id=42, markdown=md, title="確認", reason="測定中のメモ")
+    assert r["appended"] and r["recorded"] and r["entry_id"] == 42
+    assert [w[0] for w in eln.writes] == ["upload", "patch", "comment"]
+    log = [json.loads(x) for x in next(tmp_path.glob("*.jsonl")).read_text(encoding="utf-8").splitlines()]
+    assert "結果" not in json.dumps(log, ensure_ascii=False)
+
+
+def test_append_log_files_only_inside_upload_dir(fake, files):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料"))
+    up, secret = files
+    srv = build_server(client=lambda: elab, read_only=False, upload_dirs=[up])
+    for args in ({"markdown": f"[key]({secret.as_posix()})"}, {"markdown": "[key](../secret.txt)"},
+                 {"markdown": "x", "attachments": [str(secret)]}):
+        for dry in (True, False):
+            r = call(srv, "append_log", kind="items", entry_id=5, dry_run=dry, **args)
+            assert "outside" in r["error"], args
+    assert eln.writes == []
+    nodir = build_server(client=lambda: elab, read_only=False)
+    assert "ELABFTW_UPLOAD_DIR" in call(nodir, "append_log", kind="items", entry_id=5,
+                                        markdown=f"![図]({(up / 'result.csv').as_posix()})")["error"]
+    assert call(nodir, "append_log", kind="items", entry_id=5, markdown="文字だけなら書ける")["appended"]
+
+
+def test_append_log_is_refused_in_read_only_mode(fake):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料"))
+    srv = build_server(client=lambda: elab)   # 既定は読むだけ
+    with pytest.raises(Exception):  # noqa: B017
+        call(srv, "append_log", kind="items", entry_id=5, markdown="x")
+    assert eln.writes == []
