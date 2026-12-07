@@ -208,6 +208,11 @@ def _clean(text: str) -> str:
     return text
 
 
+def _basename(path: str) -> str:
+    """The file name of a path written for Windows or POSIX (whichever OS reads it)."""
+    return re.split(r"[\\/]", path.strip().rstrip("\\/"))[-1]
+
+
 def _tool_summary(name: str, inp: Any) -> str:
     if isinstance(inp, dict):
         for key in ("description", "file_path", "path", "pattern", "url", "query", "command", "prompt",
@@ -215,7 +220,7 @@ def _tool_summary(name: str, inp: Any) -> str:
             v = inp.get(key)
             if isinstance(v, str) and v.strip():
                 if key in ("file_path", "path"):
-                    return Path(v.strip()).name
+                    return _basename(v)
                 line = v.strip().splitlines()[0]
                 return line if len(line) <= 80 else line[:79] + "…"
     return ""
@@ -305,7 +310,9 @@ def read_claude_code(path: str | os.PathLike, *, include_sidechains: bool = Fals
 
 def claude_code_project_dir(cwd: str | os.PathLike | None = None) -> Path:
     """The folder Claude Code keeps a project's sessions in (~/.claude/projects/<cwd with - for symbols>)."""
-    cwd = str(Path(cwd or os.getcwd()).resolve())
+    cwd = str(cwd or os.getcwd())
+    if not re.match(r"^[A-Za-z]:[\\/]", cwd):   # a Windows path stays as it is on any OS
+        cwd = str(Path(cwd).resolve())
     return Path.home() / ".claude" / "projects" / re.sub(r"[^A-Za-z0-9]", "-", cwd)
 
 
@@ -527,7 +534,7 @@ def _codex_tool(p: dict) -> Part:
         summary = _tool_summary(name, inp)
     elif isinstance(inp, str):     # apply_patch など: 触ったファイルの名前
         files = re.findall(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$", inp, re.M)
-        summary = "、".join(Path(f.strip()).name for f in files[:3]) if files else _first_line(inp)
+        summary = "、".join(_basename(f) for f in files[:3]) if files else _first_line(inp)
     return Part("tool", summary, name=name, tool_input=inp, call_id=str(p.get("call_id") or p.get("id") or ""))
 
 
