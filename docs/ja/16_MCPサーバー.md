@@ -38,6 +38,31 @@ pip install 'elabftw-toolkit[mcp]'
 API キーは設定ファイルに直接書かず、`ELABFTW_KEY_FILE` でキーファイルを指すのがよい。
 **既定は読むだけ**。書き込みを使う人だけ `ELABFTW_ALLOW_WRITE=1`（添付も使うなら `ELABFTW_UPLOAD_DIR`）を足す（後述の「安全のための既定」）。
 
+## ほかの AI ツールへの設定
+
+MCP は Claude 専用ではない。MCP に対応した AI ツールなら、同じサーバーをつなげる。起動のしかた（`command`・`args`・`env`）は上と同じ。
+
+| ツール | 設定 |
+| --- | --- |
+| Claude Code | `claude mcp add elabftw -e ELABFTW_TEAM=... -- python -m elabftw_toolkit.mcp_server`（または `.mcp.json` に上と同じ `mcpServers`） |
+| Codex（アプリ・CLI） | `~/.codex/config.toml` に下の `[mcp_servers.elabftw]` |
+| Gemini CLI | `~/.gemini/settings.json` に上と同じ `mcpServers` |
+| Kimi Code CLI・Cursor など | それぞれの MCP の設定ファイル（多くは上と同じ `mcpServers` の形） |
+
+```toml
+# ~/.codex/config.toml
+[mcp_servers.elabftw]
+command = "python"
+args = ["-m", "elabftw_toolkit.mcp_server"]
+
+[mcp_servers.elabftw.env]
+ELABFTW_HOST_URL = "https://eln.example.org"
+ELABFTW_KEY_FILE = "/path/to/api_key.txt"
+ELABFTW_TEAM = "Your Team Name"
+```
+
+設定ファイルの場所や書き方は、ツールの版で変わることがある。うまくつながらないときは、各ツールの MCP の説明を見る。
+
 ## 環境変数
 
 | 変数 | 必須 | 説明 |

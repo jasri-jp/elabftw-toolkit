@@ -47,7 +47,7 @@ To install it as a plain local package, `python -m pip install .` also works.
 
 ### Command line
 
-You can also use these commands without writing Python. Every command lists its arguments with `--help`. If a command is not found (the folder where pip puts commands is not on your PATH), `python -m elabftw_toolkit.maiml`, `python -m elabftw_toolkit.benten_schema` and `python -m elabftw_toolkit.mcp_server` work the same way.
+You can also use these commands without writing Python. Every command lists its arguments with `--help`. If a command is not found (the folder where pip puts commands is not on your PATH), `python -m elabftw_toolkit.maiml`, `python -m elabftw_toolkit.benten_schema`, `python -m elabftw_toolkit.mcp_server` and `python -m elabftw_toolkit.transcripts` work the same way.
 
 | Command | What it does | More |
 | --- | --- | --- |
@@ -55,6 +55,7 @@ You can also use these commands without writing Python. Every command lists its 
 | `elabftw-maiml check <folders…>` | Check MaiML files and the links between them (needs `[maiml]`) | [Chapter 10](10_maiml_export.md) |
 | `elabftw-maiml graph <folders…>` | Draw the links between MaiML files in several places as a Mermaid diagram | [Chapter 10](10_maiml_export.md) |
 | `elabftw-benten check <folder>` | Check BENTEN metadata (`metadata.all.yml`) against the schema (needs `[benten]`) | [Chapter 16](16_mcp_server.md) |
+| `elabftw-log <source> …` | Append an AI conversation (Markdown, a Claude Code, Codex or Gemini CLI session, a claude.ai or ChatGPT export) to the end of an entry's body | [Chapter 18](18_ai_conversation_log.md) |
 
 ## Host and key settings
 

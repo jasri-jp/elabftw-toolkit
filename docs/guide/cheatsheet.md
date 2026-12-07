@@ -66,6 +66,15 @@ exp.lock()
 | 編集できないようにする | `.lock()` | [8. lock とタイムスタンプ](/manual/08) |
 | lock 中の entry を書き換える | `with ....unlocked() as e:` | [8. lock とタイムスタンプ](/manual/08) |
 | PDF などで保存 | `.download(experiment_title="...", file_path="output")` | [5. 添付ファイルと画像](/manual/05) |
+| AI とのやりとり（Markdown）を本文の末尾に追記 | `.append_log(md, title="...")` | [18. AI とのやりとりを残す](/manual/18) |
+| 追記した AI ログを読み返す | `.list_logs()` | [18. AI とのやりとりを残す](/manual/18) |
+
+### コマンドから（Python を書かずに）
+
+| やりたいこと | コマンド | 詳しく |
+| --- | --- | --- |
+| AI との会話を実験ノートに取り込む | `elabftw-log codex latest --experiment 101`（`markdown`・`claude-code`・`gemini`・`claude-ai`・`json` も） | [18. AI とのやりとりを残す](/manual/18) |
+| AI から eLabFTW を読み書きする | `elabftw-mcp`（AI のアプリに登録する） | [16. MCP サーバー](/manual/16) |
 
 ## 迷ったときは
 

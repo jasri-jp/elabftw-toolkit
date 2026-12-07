@@ -96,13 +96,13 @@ elab.experiments.entry(exp_id).set_item_field_and_link(
 | `elabftw-maiml check <フォルダ…>` | MaiML の形と、ファイルの間のつながりを確かめる（`[maiml]` が必要） | [10. MaiML への書き出し](https://jasri-jp.github.io/elabftw-toolkit/manual/10) |
 | `elabftw-maiml graph <フォルダ…>` | いろいろな置き場にある MaiML のつながりを Mermaid の図にする | [10. MaiML への書き出し](https://jasri-jp.github.io/elabftw-toolkit/manual/10) |
 | `elabftw-benten check <フォルダ>` | BENTEN のメタデータ（`metadata.all.yml`）をスキーマで確かめる（`[benten]` が必要） | [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16) |
-| `elabftw-log claude-code latest --experiment <ID>` | ほかの場所での AI との会話（Markdown・Claude Code・claude.ai）を entry の本文に追記する | [18. AI とのやりとりを残す](https://jasri-jp.github.io/elabftw-toolkit/manual/18) |
+| `elabftw-log claude-code latest --experiment <ID>` | AI との会話（Markdown、Claude Code・Codex・Gemini CLI のセッション、claude.ai・ChatGPT の書き出し）を entry の本文に追記する | [18. AI とのやりとりを残す](https://jasri-jp.github.io/elabftw-toolkit/manual/18) |
 
 どのコマンドも `--help` で引数の一覧を出せます。「コマンドが見つからない」と出るとき（pip がコマンドを入れるフォルダが PATH に無いとき）は、`python -m elabftw_toolkit.maiml`・`python -m elabftw_toolkit.benten_schema`・`python -m elabftw_toolkit.transcripts`・`python -m elabftw_toolkit.mcp_server` で同じように動きます。
 
 ## MCP サーバー（Claude などの AI から使う）
 
-`elabftw-mcp` を Claude Desktop などに登録すると、AI が eLabFTW を読んだり書いたりできます。
+`elabftw-mcp` を Claude Desktop・Claude Code・Codex・Gemini CLI などに登録すると、AI が eLabFTW を読んだり書いたりできます。
 
 | 種類 | ツール |
 | --- | --- |

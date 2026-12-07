@@ -38,6 +38,31 @@ Use the absolute path of the Python that has the toolkit installed as `command` 
 Point `ELABFTW_KEY_FILE` at a key file instead of writing the API key into the config.
 **The server is read-only by default.** Add `ELABFTW_ALLOW_WRITE=1` (and `ELABFTW_UPLOAD_DIR` for attachments) only for people who write through it (see [Safe defaults](#safe-defaults)).
 
+## Other AI tools
+
+MCP is not tied to Claude: any AI tool that supports MCP can use the same server, started the same way (`command`, `args`, `env` as above).
+
+| Tool | Setting |
+| --- | --- |
+| Claude Code | `claude mcp add elabftw -e ELABFTW_TEAM=... -- python -m elabftw_toolkit.mcp_server` (or the same `mcpServers` in `.mcp.json`) |
+| Codex (app, CLI) | `[mcp_servers.elabftw]` in `~/.codex/config.toml`, below |
+| Gemini CLI | the same `mcpServers` in `~/.gemini/settings.json` |
+| Kimi Code CLI, Cursor, ... | each tool's MCP settings file (mostly the same `mcpServers` shape) |
+
+```toml
+# ~/.codex/config.toml
+[mcp_servers.elabftw]
+command = "python"
+args = ["-m", "elabftw_toolkit.mcp_server"]
+
+[mcp_servers.elabftw.env]
+ELABFTW_HOST_URL = "https://eln.example.org"
+ELABFTW_KEY_FILE = "/path/to/api_key.txt"
+ELABFTW_TEAM = "Your Team Name"
+```
+
+Where these files live and how they are written can change between versions of each tool; if it does not connect, see that tool's MCP documentation.
+
 ## Environment variables
 
 | Variable | Required | Description |

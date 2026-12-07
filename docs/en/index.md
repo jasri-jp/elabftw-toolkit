@@ -60,6 +60,11 @@ features:
     details: Build MaiML (JIS K 0200) files from eLabFTW fields and attachments to hand data to others.
     link: /en/guide/maiml
     linkText: How MaiML export works
+  - icon: 💬
+    title: Keep AI conversations
+    details: Append conversations with Claude, ChatGPT, Codex, Gemini and others (text, tables, plots) to the end of a notebook entry, easy to read.
+    link: /en/manual/18
+    linkText: Keeping AI conversations
   - icon: 🖥️
     title: Command line and AI
     details: Read and write from Claude and other AI assistants through the MCP server, and check MaiML files or BENTEN metadata with a single command.

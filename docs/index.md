@@ -60,6 +60,11 @@ features:
     details: eLabFTW の項目と添付ファイルから、MaiML（JIS K 0200）のファイルを作って受け渡せます。
     link: /guide/maiml
     linkText: MaiML 連携のしくみ
+  - icon: 💬
+    title: AI とのやりとりを残す
+    details: Claude・ChatGPT・Codex・Gemini などとの会話（文章・表・プロット）を、実験ノートの本文の末尾に読みやすく追記できます。
+    link: /manual/18
+    linkText: AI とのやりとりを残す
   - icon: 🖥️
     title: コマンドライン・AI から使う
     details: MCP サーバーで Claude などの AI から読み書きでき、MaiML や BENTEN のメタデータの確かめはコマンド 1 行でできます。
