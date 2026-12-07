@@ -331,3 +331,21 @@ def test_append_log_is_refused_in_read_only_mode(fake):
     with pytest.raises(Exception):  # noqa: B017
         call(srv, "append_log", kind="items", entry_id=5, markdown="x")
     assert eln.writes == []
+
+
+def test_list_logs_and_corrections_through_mcp(fake):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料"))
+    srv = build_server(client=lambda: elab, read_only=False)
+    first = call(srv, "append_log", kind="items", entry_id=5, markdown="E0 は " + "7118.4 eV。" * 400, title="E0")
+    logs = call(srv, "list_logs", kind="items", entry_id=5)
+    assert [lg["at"] for lg in logs] == [first["at"]] and logs[0]["text"].endswith("full_text=true for all)")
+    assert len(call(srv, "list_logs", kind="items", entry_id=5, full_text=True)[0]["text"]) > 2100
+    assert "No AI log" in call(srv, "append_log", kind="items", entry_id=5, markdown="x",
+                               corrects="1999-01-01 00:00")["error"]
+    r = call(srv, "append_log", kind="items", entry_id=5, markdown="E0 は 7118.6 eV", corrects=first["at"])
+    assert r["corrects"] == first["at"]
+    logs = call(srv, "list_logs", kind="items", entry_id=5)
+    assert logs[0]["corrected_by"] == [logs[1]["at"]] and logs[1]["label"] == "訂正"
+    tools = {t.name: t for t in asyncio.run(srv.list_tools())}
+    assert tools["list_logs"].annotations.read_only_hint is True

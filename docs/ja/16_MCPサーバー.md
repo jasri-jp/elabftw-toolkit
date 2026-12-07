@@ -78,6 +78,7 @@ eLabFTW のタイトル・本文・コメントは利用者の書いたものな
 | `read_maiml` | 添付の MaiML を読み、文書・材料・測定条件・結果（参照するファイルと SHA-256）・イベントにまとめて返す（[10 章](10_MaiMLへの書き出し.md) の `maiml.read()`） |
 | `check_maiml` | この PC のフォルダにある MaiML と、ファイルの間のつながりを確かめる（`paths` にいくつもの置き場、`context` に親を探すだけのフォルダ。[10 章](10_MaiMLへの書き出し.md) の `maiml.check()`） |
 | `maiml_graph` | いろいろな置き場にある MaiML のつながりを、JSON と Mermaid の図で返す（`focus` で 1 つの文書とつながるものに絞る。文書が `max_documents`（既定 300）より多いと図は省く。[10 章](10_MaiMLへの書き出し.md) の `maiml.graph()`） |
+| `list_logs` | `append_log` で残した AI ログを古い順に返す（ID・題・書いた人・文字にした本文・添付・訂正の関係。[18 章](18_AIとのやりとりを残す.md)） |
 
 ### 書くツール（`ELABFTW_ALLOW_WRITE=1` のときだけ）
 
@@ -90,7 +91,7 @@ eLabFTW のタイトル・本文・コメントは利用者の書いたものな
 | `update_status` | status を変える |
 | `add_link` | 別の entry へのリンクを足す |
 | `upload_file` | ローカルのファイルを添付する（`ELABFTW_UPLOAD_DIR` の中のファイルだけ。同じ名前のファイルは置き換え） |
-| `append_log` | 会話の記録（文章・表・プロット）を本文の**末尾に追記**する。参照する画像やデータ（`ELABFTW_UPLOAD_DIR` の中だけ）は日時つきの名前で添付する（[18 章](18_AIとのやりとりを残す.md)） |
+| `append_log` | 会話の記録（文章・表・プロット）を本文の**末尾に追記**する。参照する画像やデータ（`ELABFTW_UPLOAD_DIR` の中だけ）は日時つきの名前で添付する`corrects` で前のログの訂正を足す（[18 章](18_AIとのやりとりを残す.md)） |
 | `set_structured_metadata` | structured_metadata を書く（既定はマージ、`overwrite=true` で置き換え） |
 | `lock_entry` / `unlock_entry` | lock をかける / 外す |
 

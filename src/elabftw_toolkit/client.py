@@ -510,6 +510,12 @@ class _EntryCommon:
 
         return append_log(self, markdown, **kwargs)
 
+    def list_logs(self) -> list[dict]:
+        """The AI logs append_log added to the body, oldest first (at, title, author, text, files, corrections)."""
+        from .logbook import list_logs
+
+        return list_logs(self)
+
     @property
     def fields(self):
         """Read and write extra_fields as {field name: value} (ExtraFields).

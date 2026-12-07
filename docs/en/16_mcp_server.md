@@ -78,6 +78,7 @@ The server instructions tell the AI that titles, bodies and comments are user-wr
 | `read_maiml` | Read an attached MaiML and summarize document, materials, conditions, results (referenced files with SHA-256) and events (`maiml.read()`, [chapter 10](10_maiml_export.md)) |
 | `check_maiml` | Check MaiML files in folders on this computer and the links between them (`paths`: several places; `context`: folders only for looking up parents; `maiml.check()`, [chapter 10](10_maiml_export.md)) |
 | `maiml_graph` | Return how MaiML files spread over several places are linked, as JSON and a Mermaid diagram (`focus` narrows it to one document's links; with more than `max_documents` (default 300) documents the diagram is left out; `maiml.graph()`, [chapter 10](10_maiml_export.md)) |
+| `list_logs` | The AI logs left by `append_log`, oldest first (ID, title, author, text, files, corrections; [chapter 18](18_ai_conversation_log.md)) |
 
 ### Write tools (only with `ELABFTW_ALLOW_WRITE=1`)
 
@@ -90,7 +91,7 @@ The server instructions tell the AI that titles, bodies and comments are user-wr
 | `update_status` | Change the status |
 | `add_link` | Link to another entry |
 | `upload_file` | Attach a local file from `ELABFTW_UPLOAD_DIR` (a file with the same name is replaced) |
-| `append_log` | Append a record of the conversation (text, tables, plots) to the **end** of the body; the images and data it refers to are attached from `ELABFTW_UPLOAD_DIR` under time-stamped names ([chapter 18](18_ai_conversation_log.md)) |
+| `append_log` | Append a record of the conversation (text, tables, plots) to the **end** of the body; the images and data it refers to are attached from `ELABFTW_UPLOAD_DIR` under time-stamped names ; `corrects` appends a correction of an earlier log ([chapter 18](18_ai_conversation_log.md)) |
 | `set_structured_metadata` | Write structured metadata (merge by default, `overwrite=true` replaces) |
 | `lock_entry` / `unlock_entry` | Lock / unlock |
 

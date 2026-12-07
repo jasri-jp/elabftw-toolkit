@@ -101,3 +101,76 @@ def test_markdown_bodies_get_markdown(fake, files):
 def test_task_lists_become_check_boxes():
     html = markdown_to_html("- [ ] まだ\n- [x] 済み\n- ふつう")
     assert "☐ まだ" in html and "☑ 済み" in html and "ふつう" in html
+
+
+LATER = AT + dt.timedelta(hours=2)
+
+
+@pytest.mark.parametrize("content_type", [1, 2])
+def test_list_logs_reads_back_text_tables_and_files(fake, files, content_type):
+    elab, eln = fake
+    e = make_entry(7, "測定", "XAFS")
+    e.update(body="<p>本文</p>" if content_type == 1 else "# 本文", content_type=content_type)
+    eln.add("experiments", e)
+    entry = elab.experiments.entry(7)
+    entry.append_log(LOG, title="規格化", base_dir=files, at=AT, author="松本")
+    entry.append_log("短いメモ", at=LATER)
+    logs = entry.list_logs()
+    assert [lg["at"] for lg in logs] == ["2026-12-07T14:03:05+09:00", "2026-12-07T16:03:05+09:00"]
+    first = logs[0]
+    assert first["title"] == "規格化" and first["author"] == "松本" and first["label"] == "AIログ"
+    assert "20261207-140305_fig.png" in first["files"] and "20261207-140305_spectrum.csv" in first["files"]
+    if content_type == 1:
+        assert "Fe foil | 7112.0 | 1.00" in first["text"]      # 表は行ごとの文字に
+        assert "[画像: 規格化したスペクトル (20261207-140305_fig.png)]" in first["text"]
+    assert "norm = (mu - pre) / jump" in first["text"]
+    assert logs[1]["title"] == "" and logs[1]["text"] == "短いメモ"
+
+
+@pytest.mark.parametrize("content_type", [1, 2])
+def test_correction_names_the_earlier_log_and_leaves_it_unchanged(fake, files, content_type):
+    elab, eln = fake
+    e = make_entry(8, "測定", "XAFS")
+    e.update(body="", content_type=content_type)
+    eln.add("experiments", e)
+    entry = elab.experiments.entry(8)
+    entry.append_log(LOG, title="規格化", base_dir=files, at=AT)
+    before = eln.entries[("experiments", 8)]["body"]
+    out = entry.append_log("FeO の E0 は 7118.6 eV（7118.4 は読み違い）", corrects="2026-12-07 14:03",
+                           at=LATER, record="E0 の読み違い")
+    body = eln.entries[("experiments", 8)]["body"]
+    assert body.startswith(before)                              # 前のログはそのまま
+    assert out["corrects"] == "2026-12-07T14:03:05+09:00"
+    assert "訂正の対象: AIログ 2026-12-07 14:03 — 規格化（2026-12-07T14:03:05+09:00）" in body
+    logs = entry.list_logs()
+    assert logs[1]["label"] == "訂正" and logs[1]["correction"]
+    assert logs[1]["corrects"] == logs[0]["at"] and logs[0]["corrected_by"] == [logs[1]["at"]]
+    assert "訂正の対象: AIログ 2026-12-07 14:03 — 規格化" in eln.writes[-1][2]
+
+
+def test_correction_target_must_exist_and_be_unique(fake):
+    elab, eln = fake
+    eln.add("items", make_entry(9, "ZnO", "原料"))
+    entry = elab.items.entry(9)
+    with pytest.raises(LookupError, match="no AI logs"):
+        entry.append_log("x", corrects="2026-12-07 14:03")
+    entry.append_log("a", at=AT)
+    entry.append_log("b", at=AT + dt.timedelta(seconds=20))
+    with pytest.raises(LookupError, match="Several"):
+        entry.append_log("x", corrects="2026-12-07 14:03", dry_run=True)
+    assert entry.append_log("x", corrects="2026-12-07T14:03:25+09:00", dry_run=True)["corrects"]
+
+
+def test_logs_in_the_same_second_get_different_ids(fake):
+    elab, eln = fake
+    eln.add("items", make_entry(10, "ZnO", "原料"))
+    entry = elab.items.entry(10)
+    assert entry.append_log("a", at=AT)["at"] == "2026-12-07T14:03:05+09:00"
+    assert entry.append_log("b", at=AT)["at"] == "2026-12-07T14:03:06+09:00"
+
+
+def test_parse_logs_ignores_other_details_blocks():
+    from elabftw_toolkit.logbook import parse_logs
+
+    body = "<details><summary>手順</summary><p>メモ</p></details>" + build_log("本文", at=AT).html
+    assert [lg["at"] for lg in parse_logs(body)] == ["2026-12-07T14:03:05+09:00"]

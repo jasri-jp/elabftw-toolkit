@@ -31,9 +31,11 @@ from urllib.parse import quote, unquote
 
 from bs4 import BeautifulSoup
 
-__all__ = ["LogBlock", "append_log", "build_log", "markdown_to_html"]
+__all__ = ["LogBlock", "append_log", "build_log", "find_log", "list_logs", "markdown_to_html", "parse_logs"]
 
 DEFAULT_LABEL = "AIログ"
+CORRECTION_LABEL = "訂正"
+TARGET_PREFIX = "訂正の対象: "
 
 # eLabFTW の本文は HTMLPurifier を通るので、見た目はインライン style だけで付ける
 STYLE_BLOCK = "border-left:4px solid #6a8fd8; padding:2px 0 2px 10px; margin:16px 0;"
@@ -45,6 +47,7 @@ STYLE_CELL = "border:1px solid #bbb; padding:2px 8px;"
 STYLE_TH = STYLE_CELL + " background:#eef2f8;"
 STYLE_PRE = ("max-height:320px; overflow:auto; background:#f6f8fa; border:1px solid #ddd; "
              "padding:6px 8px; font-size:90%; white-space:pre;")
+STYLE_TARGET = "background:#fff4e5; border:1px solid #f0c08a; padding:4px 8px;"
 STYLE_IMG = "max-width:100%; height:auto; border:1px solid #ccc; box-sizing:border-box;"
 
 
@@ -138,13 +141,18 @@ def build_log(
     urls: dict[str, str] | None = None,
     max_height: int | None = 600,
     collapsed: bool = False,
+    corrects: dict[str, Any] | None = None,
 ) -> LogBlock:
     """Build the block to append (nothing is uploaded or written).
 
     urls maps upload names to their eLabFTW URLs; references without one keep a placeholder URL
     (as in a dry run or a local preview).
     max_height (px) makes the whole log scroll inside its own box; None lets it grow with its content.
+    corrects is the earlier log this one corrects (an item of list_logs / parse_logs): the block is
+    headed 訂正 and names that log; the earlier log itself is left as it is.
     """
+    if corrects is not None and label == DEFAULT_LABEL:
+        label = CORRECTION_LABEL
     at = (at or dt.datetime.now().astimezone()).replace(microsecond=0)
     base = Path(base_dir) if base_dir else Path.cwd()
     stamp = _stamp(at)
@@ -201,9 +209,16 @@ def build_log(
     when = at.strftime("%Y-%m-%d %H:%M")
     head = f"{label} {when}" + (f" — {title}" if title else "")
     meta = f"{author} · {at.isoformat(timespec='seconds')}" if author else at.isoformat(timespec="seconds")
+    target = ""
+    if corrects is not None:
+        target = f"{TARGET_PREFIX}{corrects['heading']}（{corrects['at']}）"
+        p_target = soup.new_tag("p", style=STYLE_TARGET)
+        p_target.string = target
+        soup.insert(0, p_target)
     body_style = f"max-height:{int(max_height)}px; overflow:auto;" if max_height else ""
+    block_style = STYLE_BLOCK.replace("#6a8fd8", "#d9822b") if corrects is not None else STYLE_BLOCK
     block.html = (
-        f'<details{"" if collapsed else " open"} style="{STYLE_BLOCK}">'
+        f'<details{"" if collapsed else " open"} style="{block_style}">'
         f'<summary style="{STYLE_SUMMARY}"><strong>{html.escape(head)}</strong></summary>'
         f'<p style="{STYLE_META}">{html.escape(meta)}</p>'
         f'<div style="{body_style}">{soup}</div>'
@@ -216,8 +231,111 @@ def build_log(
         md = md.replace(f"]({ref})", f"]({url_for(p)})")
     if extra:
         md += "\n\n**添付**\n\n" + "\n".join(f"- [{p.name}]({url_for(p)})" for p in extra)
-    block.markdown = f"\n\n---\n\n### {head}\n\n{md}\n"
+    if target:
+        md = f"> {target}\n\n{md}"
+    block.markdown = f"\n\n---\n\n### {head}\n\n*{meta}*\n\n{md}\n"
     return block
+
+
+# ── reading the logs back ────────────────────────────────────────────────────
+
+_HEAD = re.compile(r"^(?P<label>.+?) (?P<when>\d{4}-\d\d-\d\d \d\d:\d\d)(?: — (?P<title>.*))?$")
+_ISO = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:[+-]\d\d:\d\d|Z)?")
+_TARGET = re.compile(re.escape(TARGET_PREFIX) + r"(?P<heading>.+?)（(?P<at>[^）]+)）")
+_FILE = re.compile(r"download\.php\?name=([^&\"'\s)]+)")
+
+
+def _files_in(text: str) -> list[str]:
+    seen: list[str] = []
+    for m in _FILE.finditer(text):
+        name = unquote(html.unescape(m.group(1)))
+        if name not in seen:
+            seen.append(name)
+    return seen
+
+
+def _html_text(el) -> str:
+    """Plain text of a log body: tables as "a | b" rows, images as [画像: ...]."""
+    soup = BeautifulSoup(str(el), "html.parser")
+    for table in soup.find_all("table"):
+        rows = [" | ".join(c.get_text(" ", strip=True) for c in tr.find_all(["th", "td"]))
+                for tr in table.find_all("tr")]
+        table.replace_with("\n" + "\n".join(rows) + "\n")
+    for img in soup.find_all("img"):
+        names = _files_in(str(img))
+        img.replace_with(f"[画像: {img.get('alt') or ''}{' (' + names[0] + ')' if names else ''}]")
+    for pre in soup.find_all("pre"):
+        pre.replace_with("\n```\n" + pre.get_text() + "\n```\n")
+    text = soup.get_text("\n")
+    return re.sub(r"\n\s*\n+", "\n\n", text).strip()
+
+
+def _log_dict(label, when, title, meta, heading, text, files, corrects) -> dict[str, Any]:
+    at = _ISO.search(meta).group(0)
+    author = meta.split(" · ")[0].strip() if " · " in meta else ""
+    return {"at": at, "when": when, "label": label, "title": title or "", "author": author,
+            "heading": heading, "correction": corrects is not None, "corrects": corrects,
+            "corrected_by": [], "files": files, "text": text}
+
+
+def parse_logs(body: str, *, markdown: bool = False) -> list[dict[str, Any]]:
+    """Find the logs append_log added to a body (oldest first).
+
+    Each log: at (its ID, e.g. 2026-12-07T14:03:00+09:00), when, label, title, author, heading,
+    correction / corrects (the at of the log it corrects) / corrected_by, files (upload names), text.
+    """
+    logs: list[dict[str, Any]] = []
+    if markdown:
+        pat = re.compile(r"\n---\n\n### (?P<head>[^\n]+)\n\n\*(?P<meta>[^\n]*)\*\n\n(?P<body>.*?)"
+                         r"(?=\n\n---\n\n### |\Z)", re.S)
+        for m in pat.finditer("\n" + (body or "")):
+            h = _HEAD.match(m.group("head").strip())
+            if not h or not _ISO.search(m.group("meta")):
+                continue
+            text = m.group("body").strip()
+            t = _TARGET.search(text)
+            logs.append(_log_dict(h["label"], h["when"], h["title"], m.group("meta"), m.group("head").strip(),
+                                  text, _files_in(text), t["at"] if t else None))
+    else:
+        soup = BeautifulSoup(body or "", "html.parser")
+        for det in soup.find_all("details"):
+            summary = det.find("summary")
+            meta = det.find("p")
+            if summary is None or meta is None:
+                continue
+            heading = summary.get_text(" ", strip=True)
+            h = _HEAD.match(heading)
+            if not h or not _ISO.search(meta.get_text()):
+                continue
+            content = det.find("div") or det
+            t = _TARGET.search(content.get_text())
+            logs.append(_log_dict(h["label"], h["when"], h["title"], meta.get_text(" ", strip=True), heading,
+                                  _html_text(content), _files_in(str(content)), t["at"] if t else None))
+    by_at = {lg["at"]: lg for lg in logs}
+    for lg in logs:
+        if lg["corrects"] in by_at:
+            by_at[lg["corrects"]]["corrected_by"].append(lg["at"])
+    return logs
+
+
+def find_log(logs: list[dict[str, Any]], ref: str) -> dict[str, Any]:
+    """Pick one log by its at (2026-12-07T14:03:00+09:00) or its minute (2026-12-07 14:03)."""
+    ref = str(ref).strip()
+    hits = [lg for lg in logs if lg["at"] == ref]
+    if not hits:
+        hits = [lg for lg in logs if lg["when"] == ref or lg["at"].startswith(ref)]
+    if not hits:
+        raise LookupError(f"No AI log at {ref} in this entry"
+                          + (f" (logs: {', '.join(lg['at'] for lg in logs)})" if logs else " (it has no AI logs)"))
+    if len(hits) > 1:
+        raise LookupError(f"Several AI logs match {ref}: {', '.join(lg['at'] for lg in hits)}; give the full time")
+    return hits[0]
+
+
+def list_logs(entry) -> list[dict[str, Any]]:
+    """The AI logs in an entry body, oldest first (see parse_logs)."""
+    raw = entry.raw()
+    return parse_logs(raw.get("body") or "", markdown=_is_markdown(raw))
 
 
 # ── writing to an entry ──────────────────────────────────────────────────────
@@ -241,23 +359,35 @@ def append_log(
     dry_run: bool = False,
     record=None,
     at: dt.datetime | None = None,
+    corrects: str | None = None,
 ) -> dict[str, Any]:
     """Append a log to the end of an entry body (entry: elab.experiments.entry(id) or elab.items.entry(id)).
 
     Local files referenced by the Markdown and the files in attachments are uploaded first under
     time-stamped names. With dry_run=True nothing is uploaded or written; the result has the HTML to be
     appended and the planned uploads. record (ChangeRecord / reason) adds a comment to the entry.
+    corrects (the at of an earlier log, see list_logs) appends a correction of that log; earlier logs
+    are never changed.
     """
     attachments = list(attachments)
-    kw = dict(title=title, attachments=attachments, base_dir=base_dir, label=label, author=author,
-              max_height=max_height, collapsed=collapsed, at=at)
-    block = build_log(markdown, **kw)
     raw = entry.raw()
     as_md = _is_markdown(raw)
     before = raw.get("body") or ""
+    existing = parse_logs(before, markdown=as_md)
+    target = find_log(existing, corrects) if corrects else None
+    # 時刻（秒まで）がログの ID なので、同じ秒に書いたログとは 1 秒ずらす
+    at = (at or dt.datetime.now().astimezone()).replace(microsecond=0)
+    taken = {lg["at"] for lg in existing}
+    while at.isoformat(timespec="seconds") in taken:
+        at += dt.timedelta(seconds=1)
+    kw = dict(title=title, attachments=attachments, base_dir=base_dir, label=label, author=author,
+              max_height=max_height, collapsed=collapsed, at=at, corrects=target)
+    block = build_log(markdown, **kw)
+    label = CORRECTION_LABEL if target is not None and label == DEFAULT_LABEL else label
+    done = {"corrects": target["at"]} if target is not None else {}
     if dry_run:
         return {"dry_run": True, **block.to_dict(), "body_format": "markdown" if as_md else "html",
-                "body_length_before": len(before),
+                "body_length_before": len(before), **done,
                 "append": block.markdown if as_md else block.html}
 
     urls: dict[str, str] = {}
@@ -283,8 +413,10 @@ def append_log(
     rec = as_record(record)
     if rec is not None:
         rec.extra.setdefault("追記", f"{label} {block.at.strftime('%Y-%m-%d %H:%M')} {title}".strip())
+        if target is not None:
+            rec.extra.setdefault("訂正の対象", f"{target['heading']}（{target['at']}）")
         if block.uploads:
             rec.extra.setdefault("添付", ", ".join(block.uploads.values()))
         entry.comments.add(rec.format())
     return {"appended": True, **block.to_dict(), "body_format": "markdown" if as_md else "html",
-            "files": urls, "recorded": rec is not None}
+            "files": urls, "recorded": rec is not None, **done}

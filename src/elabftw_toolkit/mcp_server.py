@@ -67,7 +67,8 @@ BASE_INSTRUCTIONS = (
     "Tools for reading and writing an eLabFTW electronic lab notebook. "
     "kind is 'items' (resources / database) or 'experiments'; their IDs are separate number series. "
     "Use list_categories / list_entries to find entries and get_entry for details. "
-    "append_log keeps a record of this conversation (text, tables, plots) at the end of an entry body. "
+    "append_log keeps a record of this conversation (text, tables, plots) at the end of an entry body; "
+    "list_logs reads earlier records, and mistakes are fixed by appending a correction (append_log corrects=...). "
     "validate_entry checks extra fields against an ELN schema; get_structured_metadata / "
     "validate_structured_metadata read and check the structured metadata (e.g. metadata.all.yml). "
     "read_maiml reads a MaiML file attached to an entry; check_maiml and maiml_graph check and draw how MaiML "
@@ -471,6 +472,22 @@ def build_server(
             {"field": i.field, "kind": i.kind, "severity": i.severity, "message": i.message} for i in result]})
 
     @tool()
+    def list_logs(kind: str, entry_id: int, full_text: bool = False) -> str:
+        """List the AI logs append_log added to an entry body, oldest first.
+
+        Each log has at (its ID; pass it as append_log(corrects=...)), title, author, files, whether it
+        is a correction (corrects) or has been corrected (corrected_by), and its text as plain text
+        (tables as "a | b" rows; cut to 2000 characters unless full_text=true). When a log has been
+        corrected, read the correction too before relying on it.
+        """
+        logs = elab().entry(_norm(kind), entry_id).list_logs()
+        if not full_text:
+            for lg in logs:
+                if len(lg["text"]) > 2000:
+                    lg["text"] = lg["text"][:2000] + "…(cut; full_text=true for all)"
+        return _j(logs)
+
+    @tool()
     def get_structured_metadata(kind: str, entry_id: int) -> str:
         """Get the entry's structured metadata (e.g. the content of metadata.all.yml).
 
@@ -687,8 +704,8 @@ def build_server(
     @tool(write=True)
     def append_log(kind: str, entry_id: int, markdown: str, title: str = "",
                    attachments: list[str] | None = None, base_dir: str | None = None,
-                   collapsed: bool = False, unlock: bool = False, dry_run: bool = False,
-                   reason: str | None = None) -> str:
+                   collapsed: bool = False, corrects: str | None = None, unlock: bool = False,
+                   dry_run: bool = False, reason: str | None = None) -> str:
         """Append a log of this conversation to the END of an entry body; nothing already there changes.
 
         Use it when the user asks to keep what was found or done in the notebook. Write the markdown
@@ -699,6 +716,8 @@ def build_server(
         the upload folder (ELABFTW_UPLOAD_DIR); relative paths are resolved from base_dir (default: the
         first upload folder). They are uploaded under time-stamped names and the links point to them.
         Long logs, code and wide tables scroll inside their own box.
+        To fix a mistake in an earlier log, never rewrite the body: append a correction with
+        corrects=<the at of that log, from list_logs>; write what was wrong and the corrected values.
         """
         from elabftw_toolkit.logbook import build_log
 
@@ -716,15 +735,18 @@ def build_server(
         if not dry_run:
             guard_write()
         ent = elab().entry(_norm(kind), entry_id)
-        kw["comment"] = "AI log via MCP"
-        with contextlib.redirect_stdout(sys.stderr):
-            if dry_run:
-                out = ent.append_log(markdown, dry_run=True, **kw)
-            elif unlock:
-                with ent.unlocked():
+        kw.update(comment="AI log via MCP", corrects=corrects)
+        try:
+            with contextlib.redirect_stdout(sys.stderr):
+                if dry_run:
+                    out = ent.append_log(markdown, dry_run=True, **kw)
+                elif unlock:
+                    with ent.unlocked():
+                        out = ent.append_log(markdown, record=record(reason), **kw)
+                else:
                     out = ent.append_log(markdown, record=record(reason), **kw)
-            else:
-                out = ent.append_log(markdown, record=record(reason), **kw)
+        except LookupError as ex:  # corrects に当たるログが無い・いくつもある
+            return _j({"error": str(ex)})
         if not dry_run:
             wrote(ent.kind, entry_id)
         return _j({**out, "entry_id": entry_id})

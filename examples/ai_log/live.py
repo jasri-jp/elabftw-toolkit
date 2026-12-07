@@ -2,7 +2,7 @@
 
     python make_plot.py                                  # once: the example plot and data
     python live.py TEAM EXPERIMENT_ID                    # dry run: shows what would be appended
-    python live.py TEAM EXPERIMENT_ID --write            # appends the logs and uploads the files
+    python live.py TEAM EXPERIMENT_ID --write            # appends the logs and a correction, uploads the files
 
 Connection settings come from .env (ELABFTW_HOST_URL, ELABFTW_API_KEY), as for elabftw_toolkit.client().
 Use a test experiment: the logs and files stay in its history.
@@ -38,3 +38,11 @@ for md_file, title, attachments in [
 
 if not args.write:
     print("dry run: nothing was written. Add --write to append.")
+else:
+    # 訂正: いま足した Fe K-edge のログを指して、新しいまとまりとして足す（前のログはそのまま）
+    md = (here / "log_correction.md").read_text(encoding="utf-8")
+    out = entry.append_log(md, title="FeO の E0", corrects=out["at"], record="append_log の訂正の表示確認")
+    print(json.dumps({k: out[k] for k in ("at", "corrects")}, ensure_ascii=False))
+    print("AI logs in the entry:")
+    for lg in entry.list_logs():
+        print(f"  {lg['at']}  {lg['label']}  {lg['title']}  corrected_by={lg['corrected_by']}")

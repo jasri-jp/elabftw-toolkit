@@ -77,9 +77,56 @@ A record written as a notebook entry is easier to reread than a pasted transcrip
 to write: purpose; what was done (steps, conditions, code); results (tables, plots); conclusions and next steps.
 Examples are in [examples/ai_log](https://github.com/jasri-jp/elabftw-toolkit/tree/main/examples/ai_log) (`log_design.md`, `log_xanes.md`).
 
+## Reading earlier logs
+
+`list_logs` returns the AI logs in an entry body, oldest first: for rereading know-how, or when you ask
+"compare this with the last analysis".
+
+```
+"Show me the AI logs of experiment 101 and compare the last E0 with today's"
+  → list_logs(kind="experiments", entry_id=101)
+```
+
+```python
+for lg in entry.list_logs():
+    print(lg["at"], lg["label"], lg["title"], lg["corrected_by"])
+```
+
+| Key | Contents |
+| --- | --- |
+| `at` | the log's ID (`2026-12-07T14:03:00+09:00`, the time shown under its heading) |
+| `label` / `title` / `author` | heading word (`AIログ` / `訂正`), title, author |
+| `text` | the log as plain text (tables as `a \| b` rows, images as `[画像: …]`); 2000 characters through MCP (`full_text=true` for all) |
+| `files` | names of the attached files the log points to |
+| `corrects` / `corrected_by` | the `at` of the log this one corrects / of the logs that correct it |
+
+IDs are times to the second; a second log written in the same second is moved one second later.
+
+## Corrections
+
+A mistake in an earlier log is **never fixed by rewriting or deleting the body**: append a correction as a new
+block. The earlier log stays as it is; the correction names its heading and ID (`訂正の対象: …`, orange border).
+
+```
+"The FeO E0 was 7118.6, not 7118.4. Please correct it"
+  → list_logs to find the at of that log
+  → append_log(..., corrects="2026-12-07T14:03:00+09:00", dry_run=true)
+  → append_log(..., corrects="2026-12-07T14:03:00+09:00", reason="misread E0")
+```
+
+```python
+entry.append_log("FeO E0 is 7118.6 eV (7118.4 was misread)", title="FeO E0",
+                 corrects="2026-12-07 14:03", record="misread E0")
+```
+
+- `corrects` takes the `at`, or the minute (`2026-12-07 14:03`; use the `at` when two logs share the minute).
+- When no log matches, nothing is written and an error is returned.
+- In `list_logs`, a corrected log lists its corrections in `corrected_by`; the AI is told to read them before relying on it.
+- MCP has no tool that rewrites or deletes logs. People can edit the body in eLabFTW (its revision history is kept).
+
 ## Checking how it looks (without eLabFTW)
 
-`examples/ai_log/preview.py` writes the body with the two example logs appended as a local HTML page.
+`examples/ai_log/preview.py` writes the body with the two example logs and a correction appended as a local HTML page.
 
 ```
 cd examples/ai_log
@@ -98,6 +145,7 @@ eLabFTW cleans the body HTML and adds its own styles, so check the result on a r
 | `attachments` | none | files to attach as well (plotting script, CSV, Plotly HTML, ...) |
 | `base_dir` | current folder (MCP: `ELABFTW_UPLOAD_DIR`) | where relative paths are resolved |
 | `collapsed` | `False` | `True` appends the block closed |
+| `corrects` | none | the `at` (or minute) of the log to correct; appends a correction |
 | `max_height` | `600` | height of the log box (px); taller logs scroll inside it. `None` for no box (Python only) |
 | `label` | `"AIログ"` | first word of the heading (Python only) |
 | `dry_run` | `False` | write nothing; return the HTML and the planned uploads |

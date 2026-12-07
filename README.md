@@ -105,7 +105,7 @@ elab.experiments.entry(exp_id).set_item_field_and_link(
 
 | 種類 | ツール |
 | --- | --- |
-| 読む（10） | `list_categories`・`list_entries`・`get_entry`・`load_schema`・`validate_entry`・`get_structured_metadata`・`validate_structured_metadata`・`read_maiml`・`check_maiml`・`maiml_graph` |
+| 読む（11） | `list_categories`・`list_entries`・`get_entry`・`list_logs`・`load_schema`・`validate_entry`・`get_structured_metadata`・`validate_structured_metadata`・`read_maiml`・`check_maiml`・`maiml_graph` |
 | 書く（11） | `create_entry`・`update_fields`・`set_body`・`append_log`・`add_tags`・`update_status`・`add_link`・`upload_file`・`set_structured_metadata`・`lock_entry`・`unlock_entry` |
 
 - 既定は読むだけです。書くツールは `ELABFTW_ALLOW_WRITE=1` を設定したときだけ使えます（`dry_run=true` の下見はいつでもできます。`ELABFTW_READ_ONLY=1` があれば読むだけ）。
