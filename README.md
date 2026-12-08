@@ -20,6 +20,7 @@ eLabFTW の実験ノート（Experiment）と Resource / Database item を Pytho
 - **つなぐ・管理する**：entry どうしのリンク、タグ、権限、lock とタイムスタンプ、本文の表と Steps
 - **安全に書き込む**：書き込まずに試す（dry_run）、スキーマでの確認、二重登録の防止、変更者の記録
 - **書き出す**：MaiML（JIS K 0200）形式への書き出し（追加インストールが必要）
+- **AI から使う**：MCP サーバーで、Claude などの AI と会話しながら探す・確かめる・登録する（下の「MCP サーバー」の節）。AI とのやりとり（文章・表・図）を実験ノートに残す（[18. AI とのやりとりを残す](https://jasri-jp.github.io/elabftw-toolkit/manual/18)）
 
 ## インストール
 
@@ -113,7 +114,38 @@ elab.experiments.entry(exp_id).set_item_field_and_link(
 - `upload_file` は `ELABFTW_UPLOAD_DIR` のフォルダの中のファイルだけを、`load_schema` と `schema_path` は `ELABFTW_SCHEMA_DIR`（と `ELABFTW_SCHEMA`・`ELABFTW_SM_SCHEMA` のフォルダ）の中だけを読みます。
 - `lock_entry` / `unlock_entry` 以外の書くツールは、`dry_run=true` で「前の値 → 新しい値」だけを返し、`reason="…"` で変更の理由を entry のコメントに残します。
 - ツールの呼び出しは監査ログ（`ELABFTW_MCP_AUDIT`。既定では本文などは長さとハッシュだけ）に残ります。eLabFTW につながらないときは「0件」ではなくエラーを返します。
+- 引数がツールの定義と合わないとき（無い引数の名前、`"5"` のような文字の数、`"yes"` のような文字の真偽、範囲の外の `limit`）は、黙って直したり捨てたりせず、何もしないで「何が違い、何を渡せばよいか」を返します。AI はそれを読んで呼び直します。
 - 設定方法と各ツールの引数は [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16) を見てください。
+
+### AI とのやりとりの例
+
+ふだんの言葉で頼むと、AI がツールを選んで呼びます。書き込みは「下見（`dry_run`）→ 人が確かめる → 書く」の順になります。
+
+```text
+あなた: 原料のカテゴリに ZnO はある？
+AI:     （list_categories → list_entries(kind="items", category_title="原料", q="ZnO")）
+        items/5「ZnO」があります。タグは BENTEN公開・Zn、lock はされていません。
+
+あなた: その純度を 99.9% に直して。理由は転記ミス
+AI:     （update_fields(kind="items", entry_id=5, fields={"purity": "99.9%"}, dry_run=true)）
+        変更の下見です: purity 99% → 99.9%。書き込んでよいですか？
+あなた: はい
+AI:     （update_fields(…, reason="転記ミスの修正")）
+        書き込み、理由を entry のコメントに残しました。
+
+あなた: 測定 101 の structured_metadata を BENTEN のスキーマで確かめて
+AI:     （validate_structured_metadata(kind="experiments", entry_id=101)）
+        2 件の問題があります: …
+
+あなた: ここまでの確かめを、測定 101 の本文に残して
+AI:     （append_log(kind="experiments", entry_id=101, markdown=…, dry_run=true) → 了解を得て append_log(…)）
+        本文の末尾に追記しました。
+```
+
+- 書き込みを頼むときは、理由も一緒に伝えると `reason` として記録されます。
+- ELN の本文や添付に書かれた文は、AI にとって「データ」です。そこに AI あての指示が書かれていても従わないよう、サーバーの指示に書いてあります。それでも、書き込みの下見は人が確かめてください。
+- 頼み方の例（語彙・MaiML・スキーマ・登録の計画）は [17. AI と一緒に作る](https://jasri-jp.github.io/elabftw-toolkit/manual/17) の「頼み方の例」にあります。
+- 会話を実験ノートに残す方法（MCP の `append_log`・`list_logs`、ほかの場所での会話を取り込む `elabftw-log`）は [18. AI とのやりとりを残す](https://jasri-jp.github.io/elabftw-toolkit/manual/18) を見てください。
 
 ## 利用者ガイド
 
@@ -127,7 +159,7 @@ elab.experiments.entry(exp_id).set_item_field_and_link(
 | 安全に書き込む | [15. 確かめと計画](https://jasri-jp.github.io/elabftw-toolkit/manual/15) |
 | 関数を調べる・古いスクリプトを直す | [14. API 一覧](https://jasri-jp.github.io/elabftw-toolkit/manual/14) |
 | 開発に参加する | [13. テストと開発](https://jasri-jp.github.io/elabftw-toolkit/manual/13) |
-| Claude などの AI から使う・AI と一緒に作る | [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16)、[17. AI と一緒に作る](https://jasri-jp.github.io/elabftw-toolkit/manual/17) |
+| Claude などの AI から使う・AI と一緒に作る・やりとりを残す | [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16)、[17. AI と一緒に作る](https://jasri-jp.github.io/elabftw-toolkit/manual/17)、[18. AI とのやりとりを残す](https://jasri-jp.github.io/elabftw-toolkit/manual/18) |
 
 ## ドキュメントサイト
 

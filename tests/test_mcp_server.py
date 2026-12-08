@@ -349,3 +349,71 @@ def test_list_logs_and_corrections_through_mcp(fake):
     assert logs[0]["corrected_by"] == [logs[1]["at"]] and logs[1]["label"] == "訂正"
     tools = {t.name: t for t in asyncio.run(srv.list_tools())}
     assert tools["list_logs"].annotations.read_only_hint is True
+
+
+# ── 引数の確かめ: 間違った引数は黙って捨てず・型を変えず、呼ぶ前に断る ──────────────
+
+def test_unknown_argument_is_refused_with_a_suggestion(server):
+    srv, _ = server
+    with pytest.raises(Exception, match=r"no argument 'entryid' \(did you mean 'entry_id'\?\)"):
+        call(srv, "get_entry", kind="items", entryid=5)
+    with pytest.raises(Exception, match="no argument 'foo'"):  # 前は黙って捨てていた
+        call(srv, "get_entry", kind="items", entry_id=5, foo=1)
+
+
+def test_types_are_not_coerced(server):
+    srv, eln = server
+    with pytest.raises(Exception, match=r"'entry_id' must be an integer .*e\.g\. 5"):  # 前は "5" → 5
+        call(srv, "get_entry", kind="items", entry_id="5")
+    with pytest.raises(Exception, match="'dry_run' must be true or false"):  # 前は "yes" → True
+        call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": "1"}, dry_run="yes")
+    with pytest.raises(Exception, match=r"'tags' must be a list .*\[\"x\"\]"):
+        call(srv, "add_tags", kind="items", entry_id=5, tags="x", dry_run=True)
+    with pytest.raises(Exception, match=r"'fields\.purity' must be a string"):
+        call(srv, "update_fields", kind="items", entry_id=5, fields={"purity": 99.9}, dry_run=True)
+    assert eln.writes == []
+
+
+def test_required_and_null(server):
+    srv, _ = server
+    with pytest.raises(Exception, match="'entry_id' is required"):
+        call(srv, "get_entry", kind="items")
+    assert call(srv, "list_entries", kind="items", q=None)  # null は渡していないのと同じ
+
+
+def test_refusal_says_nothing_was_done_and_lists_all_problems(server):
+    srv, _ = server
+    with pytest.raises(Exception) as ei:
+        call(srv, "get_entry", kind="items", entry_id="x", foo=1)
+    msg = str(ei.value)
+    assert "nothing was done" in msg and "'foo'" in msg and "'entry_id'" in msg
+
+
+def test_limit_out_of_range_is_refused_not_clamped(server):
+    srv, _ = server
+    with pytest.raises(Exception, match="limit must be 1-200"):
+        call(srv, "list_entries", kind="items", limit=1000)
+
+
+def test_refusals_are_audited(fake, tmp_path, monkeypatch):
+    elab, _ = fake
+    monkeypatch.setenv("ELABFTW_MCP_AUDIT", "meta")
+    srv = build_server(client=lambda: elab)
+    with pytest.raises(Exception):  # noqa: B017
+        call(srv, "get_entry", kind="items", entryid=5)
+    rec = json.loads(next(tmp_path.glob("*.jsonl")).read_text(encoding="utf-8").splitlines()[-1])
+    assert rec["tool"] == "get_entry" and rec["error"] == "declined" and "entryid" in rec["message"]
+
+
+def test_check_arguments_on_a_schema():
+    from elabftw_toolkit.mcp_server import check_arguments
+
+    schema = {"properties": {"n": {"type": "integer"}, "m": {"enum": ["a", "b"], "type": "string"},
+                             "xs": {"anyOf": [{"type": "array", "items": {"type": "string"}}, {"type": "null"}]}},
+              "required": ["n"]}
+    assert check_arguments("t", schema, {"n": 1, "m": "a", "xs": ["p"]}) == []
+    assert check_arguments("t", schema, {"n": 1, "xs": None}) == []
+    assert any("Choose one of" in x for x in check_arguments("t", schema, {"n": 1, "m": "z"}))
+    assert any("xs[1]" in x for x in check_arguments("t", schema, {"n": 1, "xs": ["p", 2]}))
+    assert any("must be an integer" in x for x in check_arguments("t", schema, {"n": True}))  # bool は整数ではない
+    assert check_arguments("t", schema, ["n"])[0].startswith("Arguments must be an object")
