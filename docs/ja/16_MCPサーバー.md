@@ -137,6 +137,7 @@ eLabFTW のタイトル・本文・コメントは利用者の書いたものな
 - **書き込みは、設定した人だけ**：既定は読むだけ（書くツールはエラーを返す。`dry_run=true` の下見はできる）。登録・修正に使う人だけ `ELABFTW_ALLOW_WRITE=1` を足す。共用の API キーやデモでは足さない（`ELABFTW_READ_ONLY=1` を置いておくと、`ELABFTW_ALLOW_WRITE` があっても読むだけになる）。
 - **ローカルのファイルは、決めたフォルダの中だけ**：`upload_file` は `ELABFTW_UPLOAD_DIR` の中、`load_schema` と `schema_path` は `ELABFTW_SCHEMA_DIR`（と `ELABFTW_SCHEMA`・`ELABFTW_SM_SCHEMA` のフォルダ）の中だけを読む。`..` やショートカット（シンボリックリンク）で外に出るパスも断る。鍵ファイルなどが ELN に上がるのを防ぐ。
 - `check_maiml` / `maiml_graph` は、渡したフォルダの `.maiml` だけを読み、つながり（uuid・SHA-256）を返す（ELN には書かない）。
+- **引数は定義どおりのものだけ**：無い引数の名前・文字で渡した数（`"5"`）や真偽（`"yes"`）・範囲の外の `limit` は、黙って直したり捨てたりせず、何もしないで断る。断るときは、何が違い何を渡せばよいか（綴りの近い引数の名前・例）を返すので、AI はそれを読んで呼び直せる。断ったものも監査ログに残る（`error: "declined"`）。
 
 書き込みと添付を使う人の例：
 

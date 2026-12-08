@@ -61,7 +61,127 @@ except ImportError:
         ) from exc
 from mcp.types import ToolAnnotations
 
-__all__ = ["build_server", "main", "mcp", "write_enabled"]
+__all__ = ["build_server", "check_arguments", "main", "mcp", "write_enabled"]
+
+
+# ── 引数の確かめ ─────────────────────────────────────────────────────────────
+# 間違った引数を黙って捨てる・型を変えると、AI は「指定どおりに動いた」と受け取ってしまう
+# （例: entryid を捨てて「entry_id が無い」とだけ言う、dry_run="yes" を True にする、limit="3" を 3 にする）。
+# そこで、ツールの定義（inputSchema）どおりでない引数は、呼ぶ前に断り、何が違って何を渡せばよいかを返す。
+# null は「渡していない」と同じに扱う。型は変えない。
+
+_JSON_TYPE = {"string": "a string", "integer": "an integer", "number": "a number", "boolean": "true or false",
+              "array": "a list", "object": "an object ({...})", "null": "null"}
+
+
+def _types_of(spec: dict) -> list[dict]:
+    """{"type": ...} or {"anyOf": [...]} → the alternatives (Optional[...] becomes [x, null])."""
+    return list(spec["anyOf"]) if "anyOf" in spec else [spec]
+
+
+def _is(t: str | None, v: Any) -> bool:
+    if t is None:
+        return True
+    if t == "string":
+        return isinstance(v, str)
+    if t == "integer":
+        return isinstance(v, int) and not isinstance(v, bool)
+    if t == "number":
+        import math
+
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+    if t == "boolean":
+        return isinstance(v, bool)
+    if t == "array":
+        return isinstance(v, list)
+    if t == "object":
+        return isinstance(v, dict)
+    if t == "null":
+        return v is None
+    return True
+
+
+def _hint(t: str, v: Any) -> str:
+    import re
+
+    if t in ("integer", "number") and isinstance(v, str):
+        m = re.fullmatch(r"\s*(-?\d+(?:\.\d+)?)\s*", v.replace(",", ""))
+        if m:
+            return f" Pass the number without quotes, e.g. {m.group(1)}."
+    if t == "boolean" and isinstance(v, str):
+        return " Pass true or false without quotes."
+    if t == "array" and not isinstance(v, list):
+        return f" Pass a list, e.g. [{json.dumps(v, ensure_ascii=False)}]."
+    if t == "string" and isinstance(v, (int, float)) and not isinstance(v, bool):
+        return f' Pass it in quotes, e.g. "{v}".'
+    return ""
+
+
+def _value_issues(at: str, spec: dict, v: Any) -> list[str]:
+    alts = _types_of(spec)
+    match = next((a for a in alts if _is(a.get("type"), v)), None)
+    if match is None:
+        want = [a.get("type") for a in alts if a.get("type") and a.get("type") != "null"]
+        shown = json.dumps(v, ensure_ascii=False, default=str)[:60]
+        return [f"'{at}' must be {' or '.join(_JSON_TYPE.get(w, w) for w in want)} (got {shown})."
+                + (_hint(want[0], v) if want else "")]
+    if "enum" in match and v not in match["enum"]:
+        return [f"'{at}' cannot be {json.dumps(v, ensure_ascii=False)}. Choose one of: "
+                + ", ".join(json.dumps(x, ensure_ascii=False) for x in match["enum"])]
+    out: list[str] = []
+    if match.get("type") == "array" and isinstance(match.get("items"), dict):
+        for i, x in enumerate(v):
+            out += _value_issues(f"{at}[{i}]", match["items"], x)
+    if match.get("type") == "object" and isinstance(match.get("additionalProperties"), dict):
+        for k, x in v.items():
+            out += _value_issues(f"{at}.{k}", match["additionalProperties"], x)
+    return out
+
+
+def check_arguments(tool_name: str, schema: dict, arguments: Any) -> list[str]:
+    """Return what is wrong with arguments for a tool with this inputSchema ([] = fine)."""
+    import difflib
+
+    props: dict = schema.get("properties") or {}
+    names = list(props)
+    if not isinstance(arguments, dict):
+        return [f"Arguments must be an object of name: value pairs. Arguments of {tool_name}: {', '.join(names)}."]
+    issues: list[str] = []
+    guessed: set[str] = set()
+    for k, v in arguments.items():
+        if k not in props:
+            near = difflib.get_close_matches(k, names, n=1, cutoff=0.6)
+            guessed.update(near)
+            issues.append(f"There is no argument '{k}'" + (f" (did you mean '{near[0]}'?)" if near else "")
+                          + f". Arguments of {tool_name}: {', '.join(names)}.")
+        elif v is not None:
+            issues += _value_issues(k, props[k], v)
+    for k in schema.get("required") or []:
+        if arguments.get(k) is None and k not in guessed:
+            issues.append(f"'{k}' is required.")
+    return issues
+
+
+class _ArgCheckedServer(FastMCP):
+    """FastMCP that checks each call's arguments against the tool's inputSchema before running it.
+
+    The MCP request handler looks up call_tool on the server object at each call, so overriding it here
+    covers both the protocol path and direct server.call_tool(...) calls (as in the tests).
+    """
+
+    on_declined: Callable[[str, Any, list[str]], None] | None = None
+
+    async def call_tool(self, name: str, arguments: Any, *args: Any, **kwargs: Any) -> Any:
+        tool = self._tool_manager.get_tool(name)
+        if tool is not None:
+            issues = check_arguments(name, tool.parameters or {}, arguments)
+            if issues:
+                if self.on_declined is not None:
+                    self.on_declined(name, arguments, issues)
+                head = f"{name}: the arguments were not used, nothing was done. "
+                raise ToolError(head + issues[0] if len(issues) == 1
+                                else head + "Fix these:\n" + "\n".join(f"- {x}" for x in issues))
+        return await super().call_tool(name, arguments, *args, **kwargs)
 
 BASE_INSTRUCTIONS = (
     "Tools for reading and writing an eLabFTW electronic lab notebook. "
@@ -269,7 +389,10 @@ def build_server(
 
     state: dict[str, Any] = {"elab": None, "schema": None, "schema_path": os.environ.get("ELABFTW_SCHEMA") or None}
 
-    server = FastMCP(name, instructions=BASE_INSTRUCTIONS + ("\n\n" + instructions if instructions else ""))
+    server = _ArgCheckedServer(name, instructions=BASE_INSTRUCTIONS + ("\n\n" + instructions if instructions else ""))
+    server.on_declined = lambda tool_name, args, issues: audit(
+        {"tool": tool_name, "args": args if isinstance(args, dict) else {}, "ok": False, "error": "declined",
+         "message": " ".join(issues)[:300], "ms": 0})
 
     def audit(rec: dict) -> None:
         lv = _audit_level()
@@ -381,7 +504,12 @@ def build_server(
         """
         e = elab()
         kind = _norm(kind)
-        params: dict[str, Any] = {"limit": max(1, min(limit, 200)), "offset": max(0, offset)}
+        # 範囲の外は丸めずに断る（結果は JSON の配列なので「丸めた」と書き添えられない）
+        if not 1 <= limit <= 200:
+            raise ValueError(f"limit must be 1-200 (got {limit}). To read more, page with offset.")
+        if offset < 0:
+            raise ValueError(f"offset must be 0 or more (got {offset}).")
+        params: dict[str, Any] = {"limit": limit, "offset": offset}
         if q:
             params["q"] = q
         if category_title:

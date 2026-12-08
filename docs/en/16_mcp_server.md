@@ -137,6 +137,7 @@ The AI client decides which tools to call, and text in ELN entries or attachment
 - **Writing is opt-in.** By default the server only reads (write tools return an error; `dry_run=true` previews still work). Add `ELABFTW_ALLOW_WRITE=1` only for people who register or fix entries through the AI, never for shared keys or demos (`ELABFTW_READ_ONLY=1` keeps it read-only even if `ELABFTW_ALLOW_WRITE` is set).
 - **Local files only from named folders.** `upload_file` reads only inside `ELABFTW_UPLOAD_DIR`; `load_schema` and `schema_path` only inside `ELABFTW_SCHEMA_DIR` (and the folders of `ELABFTW_SCHEMA` / `ELABFTW_SM_SCHEMA`). Paths escaping with `..` or symbolic links are refused, so key files and other private files cannot end up in the ELN.
 - `check_maiml` / `maiml_graph` read only the `.maiml` files in the folders you pass and return how they link (uuid, SHA-256); they never write to the ELN.
+- **Only arguments that match the definition**: an unknown argument name, a number or boolean sent as text (`"5"`, `"yes"`), or a `limit` out of range is refused, not silently fixed or dropped, and nothing is done. The refusal says what is wrong and what to send (the nearest argument name, an example), so the AI can call again. Refusals are audited too (`error: "declined"`).
 
 Example for someone who writes and attaches files:
 
