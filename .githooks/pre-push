@@ -1,0 +1,17 @@
+#!/bin/sh
+# push の前の確かめ。有効にするには、クローンごとに一度:
+#   git config core.hooksPath .githooks
+#   git config toolkit.python <Python のパス>   （例: conda env elabftw の python.exe。無ければ PATH の python）
+# 1. コミット済みの中身に、コミットしてはいけないもの（API キー・個人のパス・IP アドレス）が無いか
+# 2. 試験（pytest。tests/live は流さない）
+# 急ぐときは git push --no-verify（飛ばしたら、あとで同じ試験を流す）
+set -e
+root=$(git rev-parse --show-toplevel)
+py=$(git config --get toolkit.python || echo python)
+export PYTHONIOENCODING=utf-8
+echo "pre-push: コミットしてはいけないものの見張り"
+"$py" "$root/tests/test_no_leaks.py" HEAD
+echo "pre-push: 試験"
+cd "$root"
+"$py" -m pytest -q -p no:cacheprovider || { echo "pre-push: 試験が落ちました。直してから push してください"; exit 1; }
+echo "pre-push: すべて ok"
