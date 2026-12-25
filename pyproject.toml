@@ -38,7 +38,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/jasri-jp/elabftw-toolkit"
-Documentation = "https://jasri-jp.github.io/elabftw-toolkit/"
+Documentation = "https://user-pages.jasri.jp/elabftw-toolkit/"
 Repository = "https://github.com/jasri-jp/elabftw-toolkit.git"
 Issues = "https://github.com/jasri-jp/elabftw-toolkit/issues"
 

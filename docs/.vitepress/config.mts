@@ -5,7 +5,7 @@ const manual = existsSync(navFile)
   ? JSON.parse(readFileSync(navFile, 'utf8'))
   : { ja: [], en: [] }
 
-// GitHub Pages では https://jasri-jp.github.io/elabftw-toolkit/ に置くので、ビルドのときに DOCS_BASE=/elabftw-toolkit/ を渡す（手元では /）
+// GitHub Pages では https://user-pages.jasri.jp/elabftw-toolkit/ に置くので、ビルドのときに DOCS_BASE=/elabftw-toolkit/ を渡す（手元では /）
 const base = process.env.DOCS_BASE ?? '/'
 
 const githubSlugify = (s: string) =>

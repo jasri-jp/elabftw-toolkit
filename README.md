@@ -1,13 +1,13 @@
 # elabftw-toolkit
 
-[![PyPI](https://img.shields.io/pypi/v/elabftw-toolkit)](https://pypi.org/project/elabftw-toolkit/) [![Python](https://img.shields.io/pypi/pyversions/elabftw-toolkit)](https://pypi.org/project/elabftw-toolkit/) [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://jasri-jp.github.io/elabftw-toolkit/) [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/jasri-jp/elabftw-toolkit/blob/main/LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/elabftw-toolkit)](https://pypi.org/project/elabftw-toolkit/) [![Python](https://img.shields.io/pypi/pyversions/elabftw-toolkit)](https://pypi.org/project/elabftw-toolkit/) [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://user-pages.jasri.jp/elabftw-toolkit/) [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/jasri-jp/elabftw-toolkit/blob/main/LICENSE)
 
 eLabFTW の実験ノート（Experiment）と Resource / Database item を Python から操作するための、非公式の toolkit です。
 テンプレートからの作成、項目の読み書き、ファイルの添付、リンク、権限、lock などのよくある作業を、短いスクリプトで書けます。
 
-**📖 ドキュメント（利用者ガイド・チートシート・レシピ集）: https://jasri-jp.github.io/elabftw-toolkit/**
+**📖 ドキュメント（利用者ガイド・チートシート・レシピ集）: https://user-pages.jasri.jp/elabftw-toolkit/**
 
-[English](https://github.com/jasri-jp/elabftw-toolkit/blob/main/README_en.md) ／ [利用者ガイド](https://jasri-jp.github.io/elabftw-toolkit/manual/01) ／ [ドキュメントサイト](https://jasri-jp.github.io/elabftw-toolkit/)
+[English](https://github.com/jasri-jp/elabftw-toolkit/blob/main/README_en.md) ／ [利用者ガイド](https://user-pages.jasri.jp/elabftw-toolkit/manual/01) ／ [ドキュメントサイト](https://user-pages.jasri.jp/elabftw-toolkit/)
 
 > eLabFTW 本体・公式 SDK とは別のプロジェクトです。eLabFTW のバージョンや設定によって動きが変わることがあるので、本番で使う前に検証用の entry で試してください。
 
@@ -20,7 +20,7 @@ eLabFTW の実験ノート（Experiment）と Resource / Database item を Pytho
 - **つなぐ・管理する**：entry どうしのリンク、タグ、権限、lock とタイムスタンプ、本文の表と Steps
 - **安全に書き込む**：書き込まずに試す（dry_run）、スキーマでの確認、二重登録の防止、変更者の記録
 - **書き出す**：MaiML（JIS K 0200）形式への書き出し（追加インストールが必要）
-- **AI から使う**：MCP サーバーで、Claude などの AI と会話しながら探す・確かめる・登録する（下の「MCP サーバー」の節）。AI とのやりとり（文章・表・図）を実験ノートに残す（[18. AI とのやりとりを残す](https://jasri-jp.github.io/elabftw-toolkit/manual/18)）
+- **AI から使う**：MCP サーバーで、Claude などの AI と会話しながら探す・確かめる・登録する（下の「MCP サーバー」の節）。AI とのやりとり（文章・表・図）を実験ノートに残す（[18. AI とのやりとりを残す](https://user-pages.jasri.jp/elabftw-toolkit/manual/18)）
 
 ## インストール
 
@@ -52,7 +52,7 @@ ELABFTW_API_KEY="your-api-key"
 
 - API key をファイルに置くときは、`ELABFTW_API_KEY` の代わりに `ELABFTW_KEY_FILE="/path/to/api_key.txt"` を使います。
 - `.env` ファイルは自動では読みません。使うときは先に `from dotenv import load_dotenv; load_dotenv()` を呼びます。
-- 引数での指定や SSL の設定は [1. はじめに](https://jasri-jp.github.io/elabftw-toolkit/manual/01) を見てください。
+- 引数での指定や SSL の設定は [1. はじめに](https://user-pages.jasri.jp/elabftw-toolkit/manual/01) を見てください。
 
 ## 5 分で試す
 
@@ -93,11 +93,11 @@ elab.experiments.entry(exp_id).set_item_field_and_link(
 
 | コマンド | できること | 詳しく |
 | --- | --- | --- |
-| `elabftw-mcp` | MCP サーバーを起動する（`[mcp]` が必要） | [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16) |
-| `elabftw-maiml check <フォルダ…>` | MaiML の形と、ファイルの間のつながりを確かめる（`[maiml]` が必要） | [10. MaiML への書き出し](https://jasri-jp.github.io/elabftw-toolkit/manual/10) |
-| `elabftw-maiml graph <フォルダ…>` | いろいろな置き場にある MaiML のつながりを Mermaid の図にする | [10. MaiML への書き出し](https://jasri-jp.github.io/elabftw-toolkit/manual/10) |
-| `elabftw-benten check <フォルダ>` | BENTEN のメタデータ（`metadata.all.yml`）をスキーマで確かめる（`[benten]` が必要） | [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16) |
-| `elabftw-log claude-code latest --experiment <ID>` | AI との会話（Markdown、Claude Code・Codex・Gemini CLI のセッション、claude.ai・ChatGPT の書き出し）を entry の本文に追記する | [18. AI とのやりとりを残す](https://jasri-jp.github.io/elabftw-toolkit/manual/18) |
+| `elabftw-mcp` | MCP サーバーを起動する（`[mcp]` が必要） | [16. MCP サーバー](https://user-pages.jasri.jp/elabftw-toolkit/manual/16) |
+| `elabftw-maiml check <フォルダ…>` | MaiML の形と、ファイルの間のつながりを確かめる（`[maiml]` が必要） | [10. MaiML への書き出し](https://user-pages.jasri.jp/elabftw-toolkit/manual/10) |
+| `elabftw-maiml graph <フォルダ…>` | いろいろな置き場にある MaiML のつながりを Mermaid の図にする | [10. MaiML への書き出し](https://user-pages.jasri.jp/elabftw-toolkit/manual/10) |
+| `elabftw-benten check <フォルダ>` | BENTEN のメタデータ（`metadata.all.yml`）をスキーマで確かめる（`[benten]` が必要） | [16. MCP サーバー](https://user-pages.jasri.jp/elabftw-toolkit/manual/16) |
+| `elabftw-log claude-code latest --experiment <ID>` | AI との会話（Markdown、Claude Code・Codex・Gemini CLI のセッション、claude.ai・ChatGPT の書き出し）を entry の本文に追記する | [18. AI とのやりとりを残す](https://user-pages.jasri.jp/elabftw-toolkit/manual/18) |
 
 どのコマンドも `--help` で引数の一覧を出せます。「コマンドが見つからない」と出るとき（pip がコマンドを入れるフォルダが PATH に無いとき）は、`python -m elabftw_toolkit.maiml`・`python -m elabftw_toolkit.benten_schema`・`python -m elabftw_toolkit.transcripts`・`python -m elabftw_toolkit.mcp_server` で同じように動きます。
 
@@ -115,7 +115,7 @@ elab.experiments.entry(exp_id).set_item_field_and_link(
 - `lock_entry` / `unlock_entry` 以外の書くツールは、`dry_run=true` で「前の値 → 新しい値」だけを返し、`reason="…"` で変更の理由を entry のコメントに残します。
 - ツールの呼び出しは監査ログ（`ELABFTW_MCP_AUDIT`。既定では本文などは長さとハッシュだけ）に残ります。eLabFTW につながらないときは「0件」ではなくエラーを返します。
 - 引数がツールの定義と合わないとき（無い引数の名前、`"5"` のような文字の数、`"yes"` のような文字の真偽、範囲の外の `limit`）は、黙って直したり捨てたりせず、何もしないで「何が違い、何を渡せばよいか」を返します。AI はそれを読んで呼び直します。
-- 設定方法と各ツールの引数は [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16) を見てください。
+- 設定方法と各ツールの引数は [16. MCP サーバー](https://user-pages.jasri.jp/elabftw-toolkit/manual/16) を見てください。
 
 ### AI とのやりとりの例
 
@@ -144,26 +144,26 @@ AI:     （append_log(kind="experiments", entry_id=101, markdown=…, dry_run=tr
 
 - 書き込みを頼むときは、理由も一緒に伝えると `reason` として記録されます。
 - ELN の本文や添付に書かれた文は、AI にとって「データ」です。そこに AI あての指示が書かれていても従わないよう、サーバーの指示に書いてあります。それでも、書き込みの下見は人が確かめてください。
-- 頼み方の例（語彙・MaiML・スキーマ・登録の計画）は [17. AI と一緒に作る](https://jasri-jp.github.io/elabftw-toolkit/manual/17) の「頼み方の例」にあります。
-- 会話を実験ノートに残す方法（MCP の `append_log`・`list_logs`、ほかの場所での会話を取り込む `elabftw-log`）は [18. AI とのやりとりを残す](https://jasri-jp.github.io/elabftw-toolkit/manual/18) を見てください。
+- 頼み方の例（語彙・MaiML・スキーマ・登録の計画）は [17. AI と一緒に作る](https://user-pages.jasri.jp/elabftw-toolkit/manual/17) の「頼み方の例」にあります。
+- 会話を実験ノートに残す方法（MCP の `append_log`・`list_logs`、ほかの場所での会話を取り込む `elabftw-log`）は [18. AI とのやりとりを残す](https://user-pages.jasri.jp/elabftw-toolkit/manual/18) を見てください。
 
 ## 利用者ガイド
 
 | やりたいこと | ページ |
 | --- | --- |
-| 使い始める | [1. はじめに](https://jasri-jp.github.io/elabftw-toolkit/manual/01)、[12. トラブルシューティング](https://jasri-jp.github.io/elabftw-toolkit/manual/12) |
-| 読む・探す | [2. entry と項目](https://jasri-jp.github.io/elabftw-toolkit/manual/02)、[3. 一覧と検索](https://jasri-jp.github.io/elabftw-toolkit/manual/03) |
-| 作る・添付する・つなぐ | [4. 作成とテンプレート](https://jasri-jp.github.io/elabftw-toolkit/manual/04)、[5. 添付ファイルと画像](https://jasri-jp.github.io/elabftw-toolkit/manual/05)、[6. リンクとタグ](https://jasri-jp.github.io/elabftw-toolkit/manual/06) |
-| 権限・lock・本文の表 | [7. 権限](https://jasri-jp.github.io/elabftw-toolkit/manual/07)、[8. lock とタイムスタンプ](https://jasri-jp.github.io/elabftw-toolkit/manual/08)、[9. HTML の表と Steps](https://jasri-jp.github.io/elabftw-toolkit/manual/09) |
-| まとめて処理する・書き出す | [11. よくある作業の手順集](https://jasri-jp.github.io/elabftw-toolkit/manual/11)、[10. MaiML への書き出し](https://jasri-jp.github.io/elabftw-toolkit/manual/10) |
-| 安全に書き込む | [15. 確かめと計画](https://jasri-jp.github.io/elabftw-toolkit/manual/15) |
-| 関数を調べる・古いスクリプトを直す | [14. API 一覧](https://jasri-jp.github.io/elabftw-toolkit/manual/14) |
-| 開発に参加する | [13. テストと開発](https://jasri-jp.github.io/elabftw-toolkit/manual/13) |
-| Claude などの AI から使う・AI と一緒に作る・やりとりを残す | [16. MCP サーバー](https://jasri-jp.github.io/elabftw-toolkit/manual/16)、[17. AI と一緒に作る](https://jasri-jp.github.io/elabftw-toolkit/manual/17)、[18. AI とのやりとりを残す](https://jasri-jp.github.io/elabftw-toolkit/manual/18) |
+| 使い始める | [1. はじめに](https://user-pages.jasri.jp/elabftw-toolkit/manual/01)、[12. トラブルシューティング](https://user-pages.jasri.jp/elabftw-toolkit/manual/12) |
+| 読む・探す | [2. entry と項目](https://user-pages.jasri.jp/elabftw-toolkit/manual/02)、[3. 一覧と検索](https://user-pages.jasri.jp/elabftw-toolkit/manual/03) |
+| 作る・添付する・つなぐ | [4. 作成とテンプレート](https://user-pages.jasri.jp/elabftw-toolkit/manual/04)、[5. 添付ファイルと画像](https://user-pages.jasri.jp/elabftw-toolkit/manual/05)、[6. リンクとタグ](https://user-pages.jasri.jp/elabftw-toolkit/manual/06) |
+| 権限・lock・本文の表 | [7. 権限](https://user-pages.jasri.jp/elabftw-toolkit/manual/07)、[8. lock とタイムスタンプ](https://user-pages.jasri.jp/elabftw-toolkit/manual/08)、[9. HTML の表と Steps](https://user-pages.jasri.jp/elabftw-toolkit/manual/09) |
+| まとめて処理する・書き出す | [11. よくある作業の手順集](https://user-pages.jasri.jp/elabftw-toolkit/manual/11)、[10. MaiML への書き出し](https://user-pages.jasri.jp/elabftw-toolkit/manual/10) |
+| 安全に書き込む | [15. 確かめと計画](https://user-pages.jasri.jp/elabftw-toolkit/manual/15) |
+| 関数を調べる・古いスクリプトを直す | [14. API 一覧](https://user-pages.jasri.jp/elabftw-toolkit/manual/14) |
+| 開発に参加する | [13. テストと開発](https://user-pages.jasri.jp/elabftw-toolkit/manual/13) |
+| Claude などの AI から使う・AI と一緒に作る・やりとりを残す | [16. MCP サーバー](https://user-pages.jasri.jp/elabftw-toolkit/manual/16)、[17. AI と一緒に作る](https://user-pages.jasri.jp/elabftw-toolkit/manual/17)、[18. AI とのやりとりを残す](https://user-pages.jasri.jp/elabftw-toolkit/manual/18) |
 
 ## ドキュメントサイト
 
-公開版: **https://jasri-jp.github.io/elabftw-toolkit/** （`main` に push すると GitHub Actions で作り直されます。`.github/workflows/docs.yml`）
+公開版: **https://user-pages.jasri.jp/elabftw-toolkit/** （`main` に push すると GitHub Actions で作り直されます。`.github/workflows/docs.yml`）
 
 同じガイドを、はじめての方向けの説明・チートシート・レシピと一緒にブラウザで読めます（[VitePress](https://vitepress.dev/)、[Node.js](https://nodejs.org/) が要る）。
 
@@ -194,7 +194,7 @@ python -m pip install -e ".[maiml]" pytest
 pytest    # eLabFTW には接続しない
 ```
 
-`tests/live/` は実サーバーに書き込む確認用スクリプトで、`pytest` では実行しません。詳しくは [13. テストと開発](https://jasri-jp.github.io/elabftw-toolkit/manual/13) を見てください。
+`tests/live/` は実サーバーに書き込む確認用スクリプトで、`pytest` では実行しません。詳しくは [13. テストと開発](https://user-pages.jasri.jp/elabftw-toolkit/manual/13) を見てください。
 
 ## ライセンス
 

@@ -1,13 +1,13 @@
 # elabftw-toolkit
 
-[![PyPI](https://img.shields.io/pypi/v/elabftw-toolkit)](https://pypi.org/project/elabftw-toolkit/) [![Python](https://img.shields.io/pypi/pyversions/elabftw-toolkit)](https://pypi.org/project/elabftw-toolkit/) [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://jasri-jp.github.io/elabftw-toolkit/) [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/jasri-jp/elabftw-toolkit/blob/main/LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/elabftw-toolkit)](https://pypi.org/project/elabftw-toolkit/) [![Python](https://img.shields.io/pypi/pyversions/elabftw-toolkit)](https://pypi.org/project/elabftw-toolkit/) [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://user-pages.jasri.jp/elabftw-toolkit/) [![License](https://img.shields.io/badge/license-Apache--2.0-green)](https://github.com/jasri-jp/elabftw-toolkit/blob/main/LICENSE)
 
 An unofficial Python toolkit for working with eLabFTW Experiments and Resources (Database items).
 Common tasks like creating entries from templates, reading and writing fields, attaching files, linking, setting permissions, and locking take just a few lines of code.
 
-**📖 Documentation (user guide, cheat sheet, recipes): https://jasri-jp.github.io/elabftw-toolkit/en/**
+**📖 Documentation (user guide, cheat sheet, recipes): https://user-pages.jasri.jp/elabftw-toolkit/en/**
 
-[日本語](https://github.com/jasri-jp/elabftw-toolkit/blob/main/README.md) / [User guide](https://jasri-jp.github.io/elabftw-toolkit/en/manual/01) / [Documentation site](https://jasri-jp.github.io/elabftw-toolkit/en/)
+[日本語](https://github.com/jasri-jp/elabftw-toolkit/blob/main/README.md) / [User guide](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/01) / [Documentation site](https://user-pages.jasri.jp/elabftw-toolkit/en/)
 
 > This project is independent of eLabFTW and its official SDKs. Behavior can vary with your eLabFTW version and settings, so try it on test entries before using it in production.
 
@@ -20,7 +20,7 @@ Common tasks like creating entries from templates, reading and writing fields, a
 - **Link and manage**: links between entries, tags, permissions, locks and timestamps, body tables, and Steps
 - **Write safely**: try changes without writing (dry run), validate with a schema, prevent duplicates, and record who changed what
 - **Export**: export to MaiML (JIS K 0200) (requires an extra install)
-- **Use it from AI**: with the MCP server, find, check and register entries by talking to Claude or another AI assistant (see "MCP server" below), and keep the conversation (text, tables, figures) in the lab notebook ([18. Keeping AI conversations](https://jasri-jp.github.io/elabftw-toolkit/en/manual/18))
+- **Use it from AI**: with the MCP server, find, check and register entries by talking to Claude or another AI assistant (see "MCP server" below), and keep the conversation (text, tables, figures) in the lab notebook ([18. Keeping AI conversations](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/18))
 
 ## Installation
 
@@ -52,7 +52,7 @@ ELABFTW_API_KEY="your-api-key"
 
 - To keep your API key in a file, use `ELABFTW_KEY_FILE="/path/to/api_key.txt"` instead of `ELABFTW_API_KEY`.
 - `.env` files aren't loaded automatically. If you use one, call `from dotenv import load_dotenv; load_dotenv()` first.
-- For passing settings as arguments and SSL options, see [1. Getting started](https://jasri-jp.github.io/elabftw-toolkit/en/manual/01).
+- For passing settings as arguments and SSL options, see [1. Getting started](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/01).
 
 ## Try it in five minutes
 
@@ -93,11 +93,11 @@ Names like `"Sample"`, `"Measurement"`, and `"Measurement test"` are examples. U
 
 | Command | What it does | More |
 | --- | --- | --- |
-| `elabftw-mcp` | Start the MCP server (needs `[mcp]`) | [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16) |
-| `elabftw-maiml check <folders…>` | Check MaiML files and the links between them (needs `[maiml]`) | [10. MaiML export](https://jasri-jp.github.io/elabftw-toolkit/en/manual/10) |
-| `elabftw-maiml graph <folders…>` | Draw the links between MaiML files in several places as a Mermaid diagram | [10. MaiML export](https://jasri-jp.github.io/elabftw-toolkit/en/manual/10) |
-| `elabftw-benten check <folder>` | Check BENTEN metadata (`metadata.all.yml`) against the schema (needs `[benten]`) | [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16) |
-| `elabftw-log claude-code latest --experiment <ID>` | Append AI conversations (Markdown, Claude Code, Codex or Gemini CLI sessions, claude.ai or ChatGPT exports) to an entry body | [18. Keeping AI conversations](https://jasri-jp.github.io/elabftw-toolkit/en/manual/18) |
+| `elabftw-mcp` | Start the MCP server (needs `[mcp]`) | [16. MCP server](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/16) |
+| `elabftw-maiml check <folders…>` | Check MaiML files and the links between them (needs `[maiml]`) | [10. MaiML export](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/10) |
+| `elabftw-maiml graph <folders…>` | Draw the links between MaiML files in several places as a Mermaid diagram | [10. MaiML export](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/10) |
+| `elabftw-benten check <folder>` | Check BENTEN metadata (`metadata.all.yml`) against the schema (needs `[benten]`) | [16. MCP server](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/16) |
+| `elabftw-log claude-code latest --experiment <ID>` | Append AI conversations (Markdown, Claude Code, Codex or Gemini CLI sessions, claude.ai or ChatGPT exports) to an entry body | [18. Keeping AI conversations](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/18) |
 
 Every command lists its arguments with `--help`. If a command is not found (the folder where pip puts commands is not on your PATH), `python -m elabftw_toolkit.maiml`, `python -m elabftw_toolkit.benten_schema`, `python -m elabftw_toolkit.transcripts` and `python -m elabftw_toolkit.mcp_server` work the same way.
 
@@ -115,7 +115,7 @@ Register `elabftw-mcp` in Claude Desktop, Claude Code, Codex, Gemini CLI or anot
 - Write tools other than `lock_entry` / `unlock_entry` return only "old value → new value" with `dry_run=true`, and record the reason as a comment on the entry with `reason="…"`.
 - Tool calls are written to an audit log (`ELABFTW_MCP_AUDIT`; by default bodies and similar are kept only as length + hash). When eLabFTW cannot be reached, tools return an error instead of "no results".
 - When arguments do not match a tool's definition (an unknown argument name, a number sent as text such as `"5"`, a boolean sent as text such as `"yes"`, a `limit` out of range), the tool does nothing and says what is wrong and what to send instead, rather than silently fixing or dropping it. The AI reads that and calls again.
-- For setup and each tool's arguments, see [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16).
+- For setup and each tool's arguments, see [16. MCP server](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/16).
 
 ### A conversation with the AI
 
@@ -144,26 +144,26 @@ AI:  (append_log(kind="experiments", entry_id=101, markdown=…, dry_run=true) �
 
 - When you ask for a change, give the reason too; it is recorded as `reason`.
 - Text in ELN bodies and attachments is data to the AI. The server's instructions tell it not to follow instructions written there, but a person should still check each write preview.
-- More ready-to-use requests (vocabularies, MaiML, schemas, registration plans) are in "Example requests" in [17. Working with AI](https://jasri-jp.github.io/elabftw-toolkit/en/manual/17).
-- To keep conversations in the lab notebook (MCP `append_log` / `list_logs`, and `elabftw-log` for conversations held elsewhere), see [18. Keeping AI conversations](https://jasri-jp.github.io/elabftw-toolkit/en/manual/18).
+- More ready-to-use requests (vocabularies, MaiML, schemas, registration plans) are in "Example requests" in [17. Working with AI](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/17).
+- To keep conversations in the lab notebook (MCP `append_log` / `list_logs`, and `elabftw-log` for conversations held elsewhere), see [18. Keeping AI conversations](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/18).
 
 ## User guide
 
 | If you want to | Read |
 | --- | --- |
-| Get started | [1. Getting started](https://jasri-jp.github.io/elabftw-toolkit/en/manual/01), [12. Troubleshooting](https://jasri-jp.github.io/elabftw-toolkit/en/manual/12) |
-| Read and find entries | [2. Entries and fields](https://jasri-jp.github.io/elabftw-toolkit/en/manual/02), [3. Listing and search](https://jasri-jp.github.io/elabftw-toolkit/en/manual/03) |
-| Create, attach, and link | [4. Creating entries and templates](https://jasri-jp.github.io/elabftw-toolkit/en/manual/04), [5. Files and images](https://jasri-jp.github.io/elabftw-toolkit/en/manual/05), [6. Links and tags](https://jasri-jp.github.io/elabftw-toolkit/en/manual/06) |
-| Permissions, locks, and body tables | [7. Permissions](https://jasri-jp.github.io/elabftw-toolkit/en/manual/07), [8. Lock and timestamp](https://jasri-jp.github.io/elabftw-toolkit/en/manual/08), [9. HTML tables and steps](https://jasri-jp.github.io/elabftw-toolkit/en/manual/09) |
-| Work in bulk and export | [11. Recipes](https://jasri-jp.github.io/elabftw-toolkit/en/manual/11), [10. MaiML export](https://jasri-jp.github.io/elabftw-toolkit/en/manual/10) |
-| Write safely | [15. Validation and plans](https://jasri-jp.github.io/elabftw-toolkit/en/manual/15) |
-| Look up functions or update old scripts | [14. API reference](https://jasri-jp.github.io/elabftw-toolkit/en/manual/14) |
-| Contribute | [13. Testing and development](https://jasri-jp.github.io/elabftw-toolkit/en/manual/13) |
-| Use it from Claude or other AI assistants, work with AI, keep the conversations | [16. MCP server](https://jasri-jp.github.io/elabftw-toolkit/en/manual/16), [17. Working with AI](https://jasri-jp.github.io/elabftw-toolkit/en/manual/17), [18. Keeping AI conversations](https://jasri-jp.github.io/elabftw-toolkit/en/manual/18) |
+| Get started | [1. Getting started](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/01), [12. Troubleshooting](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/12) |
+| Read and find entries | [2. Entries and fields](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/02), [3. Listing and search](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/03) |
+| Create, attach, and link | [4. Creating entries and templates](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/04), [5. Files and images](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/05), [6. Links and tags](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/06) |
+| Permissions, locks, and body tables | [7. Permissions](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/07), [8. Lock and timestamp](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/08), [9. HTML tables and steps](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/09) |
+| Work in bulk and export | [11. Recipes](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/11), [10. MaiML export](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/10) |
+| Write safely | [15. Validation and plans](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/15) |
+| Look up functions or update old scripts | [14. API reference](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/14) |
+| Contribute | [13. Testing and development](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/13) |
+| Use it from Claude or other AI assistants, work with AI, keep the conversations | [16. MCP server](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/16), [17. Working with AI](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/17), [18. Keeping AI conversations](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/18) |
 
 ## Documentation site
 
-Published at **https://jasri-jp.github.io/elabftw-toolkit/en/** (rebuilt by GitHub Actions on every push to `main`; `.github/workflows/docs.yml`).
+Published at **https://user-pages.jasri.jp/elabftw-toolkit/en/** (rebuilt by GitHub Actions on every push to `main`; `.github/workflows/docs.yml`).
 
 The same guide can be read in a browser together with an introduction for new users, a cheat sheet, and recipes
 ([VitePress](https://vitepress.dev/); needs [Node.js](https://nodejs.org/)).
@@ -195,7 +195,7 @@ python -m pip install -e ".[maiml]" pytest
 pytest    # doesn't connect to eLabFTW
 ```
 
-`tests/live/` contains scripts that write to a real server; `pytest` doesn't run them. See [13. Testing and development](https://jasri-jp.github.io/elabftw-toolkit/en/manual/13).
+`tests/live/` contains scripts that write to a real server; `pytest` doesn't run them. See [13. Testing and development](https://user-pages.jasri.jp/elabftw-toolkit/en/manual/13).
 
 ## License
 
