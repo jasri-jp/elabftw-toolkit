@@ -8,6 +8,26 @@ const manual = existsSync(navFile)
 // GitHub Pages では https://user-pages.jasri.jp/elabftw-toolkit/ に置くので、ビルドのときに DOCS_BASE=/elabftw-toolkit/ を渡す（手元では /）
 const base = process.env.DOCS_BASE ?? '/'
 
+// 検索エンジンに伝える公開アドレス（canonical・sitemap.xml に使う。公開するアドレスを変えるときは合わせる）
+const siteUrl = 'https://user-pages.jasri.jp/elabftw-toolkit/'
+const docsDir = new URL('../', import.meta.url)
+const pageUrl = (path: string) =>
+  siteUrl + path.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '.html')
+
+// ページの最初の段落を、検索結果に出る説明文にする（見出し・表・図・コードは飛ばす）
+const firstParagraph = (path: string) => {
+  const text = readFileSync(new URL(path, docsDir), 'utf8').replace(/\r\n/g, '\n')
+    .replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^```[\s\S]*?^```/gm, '')
+  const block = text.split(/\n\s*\n/).map((b) => b.replace(/^#.*\n?/gm, '').trim()).find((b) => b && !/^[|!<:>]/.test(b))
+  if (!block) return ''
+  const plain = block.replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '').replace(/[*`]/g, '')
+    .replace(/([^\x00-\x7f])\n\s*(?=[^\x00-\x7f])/g, '$1').replace(/\s+/g, ' ').trim()
+  if (plain.length <= 160) return plain
+  const cut = plain.slice(0, 160)
+  const end = Math.max(cut.lastIndexOf('。') + 1, cut.lastIndexOf('. ') + 1)
+  return end > 40 ? cut.slice(0, end) : cut.replace(/\s+\S*$/, '') + '…'
+}
+
 const githubSlugify = (s: string) =>
   s.trim().toLowerCase().replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '').replace(/\s/g, '-')
 
@@ -98,6 +118,22 @@ const enSidebar = [
 export default {
   title: 'elabftw-toolkit',
   base,
+
+  // 検索エンジン向け: ページの一覧（sitemap.xml）と、ページごとの説明文・正規のアドレス・日英の対応
+  sitemap: { hostname: siteUrl },
+  transformPageData(pageData: any) {
+    const path: string = pageData.relativePath
+    if (!existsSync(new URL(path, docsDir))) return
+    pageData.description = pageData.frontmatter.description || firstParagraph(path) || pageData.description
+    const ja = path.replace(/^en\//, '')
+    const en = `en/${ja}`
+    const head = (pageData.frontmatter.head ??= [])
+    head.push(['link', { rel: 'canonical', href: pageUrl(path) }])
+    if (existsSync(new URL(ja, docsDir)) && existsSync(new URL(en, docsDir))) {
+      head.push(['link', { rel: 'alternate', hreflang: 'ja', href: pageUrl(ja) }])
+      head.push(['link', { rel: 'alternate', hreflang: 'en', href: pageUrl(en) }])
+    }
+  },
 
   // docs/ja・docs/en の原稿は scripts/sync-manual.mjs が /manual/NN・/en/manual/NN に写すので、そのままは出さない
   srcExclude: ['README.md', 'ja/**', 'en/[0-9]*.md'],

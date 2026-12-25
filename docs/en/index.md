@@ -1,5 +1,7 @@
 ---
 layout: home
+title: Python toolkit for eLabFTW
+description: Documentation for an unofficial Python toolkit for the eLabFTW electronic lab notebook - creating and searching entries, attachments, metadata, MaiML export, and an MCP server for AI assistants.
 
 hero:
   name: elabftw-toolkit

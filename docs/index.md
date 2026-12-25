@@ -1,5 +1,7 @@
 ---
 layout: home
+title: eLabFTW を Python で操作する toolkit
+description: 電子実験ノート eLabFTW を Python から操作する、非公式の toolkit の説明書。実験ノートの作成・検索、添付ファイル、メタデータ、MaiML の書き出し、AI（MCP サーバー）との連携を説明します。
 
 hero:
   name: elabftw-toolkit
