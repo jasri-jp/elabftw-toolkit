@@ -136,7 +136,8 @@ export default {
   },
 
   // docs/ja・docs/en の原稿は scripts/sync-manual.mjs が /manual/NN・/en/manual/NN に写すので、そのままは出さない
-  srcExclude: ['README.md', 'ja/**', 'en/[0-9]*.md'],
+  // docs/public/examples は sync-manual.mjs が写す見本のファイル。中の .md もページにしない（ファイルとしてはそのまま配る）
+  srcExclude: ['README.md', 'ja/**', 'en/[0-9]*.md', 'public/**'],
 
   markdown: {
     anchor: { slugify: githubSlugify },
