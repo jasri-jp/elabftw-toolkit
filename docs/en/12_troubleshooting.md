@@ -27,8 +27,10 @@ With `client(..., check=True)`, the connection and team are checked when the cli
 
 ## SSL errors
 
-- The default is `verify_ssl=False` (certificates are not verified). urllib3's `InsecureRequestWarning` is not shown in that case.
-- If `verify_ssl=True` gives an `SSLError`, Python does not trust the server certificate (self-signed, internal CA, and so on). Use a proper certificate on the server, or use `verify_ssl=False` only on test servers.
+- An `SSLError` (`The server certificate could not be verified`) means Python does not trust the server certificate (self-signed, internal CA, missing intermediate certificate, and so on). The API key was not sent.
+- For an internal CA, set the `ELABFTW_VERIFY_SSL` environment variable to the path of its certificate (`.pem`).
+- To get going right away, `ELABFTW_VERIFY_SSL=0` connects without checking the certificate. Use it only on a network you trust.
+- Up to 0.1.9 certificates were not checked by default. If upgrading stops the connection, either setting above fixes it.
 
 ## 429 (too many requests) / 5xx (server errors)
 

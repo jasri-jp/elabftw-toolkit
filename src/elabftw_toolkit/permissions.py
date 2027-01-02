@@ -455,6 +455,7 @@ class _EntityPermissions:
         """Get the current team id of the API key."""
         response = _http.get(
             f"{self._base_url}/users/me",
+            api_client=self.api_client,
             headers=self._headers,
         )
         response.raise_for_status()
@@ -547,7 +548,7 @@ class _EntityPermissions:
     ) -> tuple[list[dict[str, Any]], str | None]:
         """Try to list User Groups from the given URL."""
         try:
-            response = _http.get(url, headers=self._headers)
+            response = _http.get(url, headers=self._headers, api_client=self.api_client)
             if debug:
                 print(f"GET {url} -> {response.status_code}")
             if response.status_code in (401, 403, 404, 405):
@@ -652,6 +653,7 @@ class _EntityPermissions:
 
         response = _http.get(
             f"{self._base_url}/users",
+            api_client=self.api_client,
             headers=self._headers,
             params=params or None,
         )
@@ -888,7 +890,7 @@ class _EntityPermissions:
         for url in candidate_urls:
             item: dict[str, Any] = {"url": url}
             try:
-                response = _http.get(url, headers=self._headers)
+                response = _http.get(url, headers=self._headers, api_client=self.api_client)
                 item["status_code"] = response.status_code
                 item["content_type"] = response.headers.get("Content-Type")
                 try:
@@ -1031,6 +1033,7 @@ class _EntityPermissions:
 
         response = _http.get(
             f"{self._base_url}/{template_entity_type}/{int(template_id)}",
+            api_client=self.api_client,
             headers=self._headers,
         )
         response.raise_for_status()
@@ -1121,6 +1124,7 @@ class _EntityPermissions:
         """Get the target entity as a raw dict."""
         response = _http.get(
             self._url(entity_id),
+            api_client=self.api_client,
             headers=self._headers,
         )
         response.raise_for_status()
@@ -1145,6 +1149,7 @@ class _EntityPermissions:
         except (ApiException, AttributeError):
             response = _http.patch(
                 self._url(entity_id),
+                api_client=self.api_client,
                 headers=self._headers,
                 json=payload,
             )

@@ -374,6 +374,7 @@ def _get_metadata(
 
     response = _http.get(
         f"{base_url}/{endpoint}/{entity_id}",
+        api_client=api_client,
         headers={
             "Authorization": api_key,
             "Accept": "application/json",
@@ -471,6 +472,7 @@ def _update_metadata(
 
     response = _http.patch(
         f"{base_url}/{endpoint}/{entity_id}",
+        api_client=api_client,
         headers={
             "Authorization": api_key,
             "Content-Type": "application/json",

@@ -70,6 +70,7 @@ Where these files live and how they are written can change between versions of e
 | `ELABFTW_HOST_URL` | yes | eLabFTW URL (`/api/v2` is optional) |
 | `ELABFTW_API_KEY` / `ELABFTW_KEY_FILE` | yes | API key, or the path of a file holding it |
 | `ELABFTW_TEAM` | yes | Team name as shown in eLabFTW |
+| `ELABFTW_VERIFY_SSL` | — | How the server certificate is checked; checked by default. The path of an internal CA certificate (`.pem`), or `0` (not checked; only on a network you trust) |
 | `ELABFTW_SCHEMA` | — | ELN schema (`.xlsx` / `.json`, [chapter 15](15_validation_and_plans.md)) used by `validate_entry` |
 | `ELABFTW_SM_SCHEMA` | — | Structured-metadata schema; default: the bundled BENTEN schema (see below) |
 | `ELABFTW_ALLOW_WRITE` | — | `1` enables the write tools. **Without it the server only reads** (`dry_run=true` previews still work) |

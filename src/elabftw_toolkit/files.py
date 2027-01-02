@@ -6,6 +6,8 @@ import csv
 import hashlib
 import json
 import logging
+import os
+import re
 import tempfile
 import zipfile
 from collections.abc import Iterable
@@ -87,17 +89,25 @@ def _list_uploads(
 
 
 
-def _archive_safe_filename(filename: str | None, upload_id: int | str) -> str:
-    """Normalize an attachment file name to a safe basename for the zip archive."""
-    if filename is None or not str(filename).strip():
+_WINDOWS_RESERVED = re.compile(r"(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)\s*(\.|$)", re.IGNORECASE)
+
+
+def _safe_filename(filename: str | None, upload_id: int | str, *, windows: bool = os.name == "nt") -> str:
+    """Turn an attachment name into a plain file name.
+
+    Anyone who can edit the entry can set the name on the server, so it may hold a path
+    ("../x", "C:\\x"). Only the last part is kept; what Windows cannot use in a file name
+    becomes "_" there. Falls back to the upload ID if nothing is left.
+    """
+    name = re.split(r"[/\\]", str(filename or ""))[-1]
+    name = re.sub(r"[\x00-\x1f\x7f]", "_", name)
+    if windows:
+        name = re.sub(r'[<>:"|?*]', "_", name).rstrip(". ")
+        if _WINDOWS_RESERVED.match(name):
+            name = "_" + name
+    if not name.strip() or name in (".", ".."):
         return str(upload_id)
-
-    safe_name = Path(str(filename)).name
-
-    if safe_name in ("", ".", ".."):
-        return str(upload_id)
-
-    return safe_name
+    return name
 
 
 def _manifest_row(upload, *, saved_as: str) -> dict[str, str]:
@@ -148,11 +158,16 @@ def _safe_output_path(
     *,
     overwrite: bool = False,
 ) -> Path:
-    """Build the output path, avoiding clashes with existing files if needed."""
+    """Build the output path, avoiding clashes with existing files if needed.
+
+    filename must be a plain name (see _safe_filename); anything that leaves output_dir is refused.
+    """
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
     output_path = output_dir / filename
+    if filename in ("", ".", "..") or output_path.parent != output_dir or output_path.name != filename:
+        raise ValueError(f"Not a plain file name: {filename!r}")
 
     if overwrite or not output_path.exists():
         return output_path
@@ -735,7 +750,7 @@ def _download_upload_by_name(
 
     for upload in matched_uploads:
         upload_id = _get_upload_id(upload)
-        upload_filename = _get_upload_filename(upload) or str(upload_id)
+        upload_filename = _safe_filename(_get_upload_filename(upload), upload_id)
 
         output_path = _safe_output_path(
             output_dir,
@@ -782,7 +797,7 @@ def _download_all_uploads(
 
     for upload in uploads:
         upload_id = _get_upload_id(upload)
-        filename = _get_upload_filename(upload) or str(upload_id)
+        filename = _safe_filename(_get_upload_filename(upload), upload_id)
 
         output_path = _safe_output_path(
             output_dir,
@@ -845,7 +860,7 @@ def _download_all_uploads_zip(
 
         for upload in uploads:
             upload_id = _get_upload_id(upload)
-            filename = _archive_safe_filename(_get_upload_filename(upload), upload_id)
+            filename = _safe_filename(_get_upload_filename(upload), upload_id)
 
             output_path = _safe_output_path(
                 attachments_dir,

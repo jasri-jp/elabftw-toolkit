@@ -70,6 +70,7 @@ ELABFTW_TEAM = "Your Team Name"
 | `ELABFTW_HOST_URL` | ○ | eLabFTW の URL（`/api/v2` は省略可） |
 | `ELABFTW_API_KEY` / `ELABFTW_KEY_FILE` | ○ | API キー、またはキーを書いたファイルのパス |
 | `ELABFTW_TEAM` | ○ | チーム名（eLabFTW の表示名と同じ） |
+| `ELABFTW_VERIFY_SSL` | — | サーバーの証明書の確かめ方。省略時は確かめる。社内 CA の証明書（`.pem`）のパス、または `0`（確かめない。信頼できるネットワークの中だけ） |
 | `ELABFTW_SCHEMA` | — | ELN のスキーマ（`.xlsx` / `.json`、[15 章](15_確かめと計画.md)）。`validate_entry` が使う |
 | `ELABFTW_SM_SCHEMA` | — | structured_metadata のスキーマ。省略時は同梱の BENTEN スキーマ（後述） |
 | `ELABFTW_ALLOW_WRITE` | — | `1` で書き込みツールが使える。**無ければ読むだけ**（`dry_run=true` の下見はできる） |

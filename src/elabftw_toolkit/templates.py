@@ -169,6 +169,7 @@ def _get_experiment_template_raw(
 
     response = _http.get(
         f"{base_url}/experiments_templates/{template_id}",
+        api_client=api_client,
         headers={
             "Authorization": api_key,
             "Accept": "application/json",

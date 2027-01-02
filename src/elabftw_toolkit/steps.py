@@ -177,6 +177,7 @@ class _Steps:
             # Raw HTTP fallback for differences between generated elabapi-python versions.
             response = _http.get(
                 self._url(entity_id),
+                api_client=self.api_client,
                 headers=self._headers,
             )
             response.raise_for_status()
@@ -243,6 +244,7 @@ class _Steps:
         except (ApiException, AttributeError):
             response = _http.post(
                 self._url(entity_id),
+                api_client=self.api_client,
                 headers=self._headers,
                 json=create_body,
             )
@@ -277,6 +279,7 @@ class _Steps:
         except (ApiException, AttributeError):
             response = _http.patch(
                 self._url(entity_id, step_id),
+                api_client=self.api_client,
                 headers=self._headers,
                 json=payload,
             )
@@ -346,6 +349,7 @@ class _Steps:
         except (ApiException, AttributeError):
             response = _http.delete(
                 self._url(entity_id, step_id),
+                api_client=self.api_client,
                 headers=self._headers,
             )
             response.raise_for_status()

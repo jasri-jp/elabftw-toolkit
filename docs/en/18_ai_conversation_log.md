@@ -248,6 +248,21 @@ A whole conversation makes a long body. With `--summary` (a Markdown summary):
 A good summary is the AI's own: at the end of the original conversation, ask it to sum up purpose, what was done,
 results and discussion for the notebook, and save the reply. `elabftw-log` does not call an AI itself.
 
+### Which files are attached
+
+AI replies often link to files that were only talked about, such as settings or keys. So links in the text attach only the following.
+
+| Source | What is attached |
+| --- | --- |
+| conversations (claude-code, claude-ai, codex, gemini, json) | the images in the conversation only, not the files it links to |
+| `markdown`, `--summary` | files in the same folder as that Markdown (the current folder for standard input) |
+
+- Files and folders whose name starts with `.` (`.env`, `.ssh`, ...) are never attached through a link
+- Links left out stay as text, and are listed on the screen
+- Name the files you need with `--attach`, or their folder with `--attach-from`
+
+In Python, `append_log` attaches every file the Markdown points to. For text you did not write, limit it with `allowed_dirs=[folder]`.
+
 ### elabftw-log options
 
 | Option | Meaning |
@@ -257,6 +272,7 @@ results and discussion for the notebook, and save the reply. `elabftw-log` does 
 | `--title` | heading title (default: the conversation's title) |
 | `--summary FILE` | summary for the body; the whole conversation is attached |
 | `--attach FILE…` | files to attach as well |
+| `--attach-from DIR…` | also attach files in these folders when the text links to them |
 | `--author` | author (default: `ELABFTW_LOG_AUTHOR` or `ELABFTW_MCP_USER`) |
 | `--assistant NAME` | the name in the AI's headings |
 | `--collapsed` | append the block closed |

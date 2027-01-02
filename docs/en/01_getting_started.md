@@ -112,7 +112,18 @@ You can copy `.env.example` from the repository as a starting point.
 
 ## SSL certificate verification (verify_ssl)
 
-The default is `verify_ssl=False`. That is convenient on internal test servers, but consider `verify_ssl=True` in production.
+By default the server certificate is checked. Without the check, someone on the network path could read your API key.
+
+If a self-signed or internal-CA certificate stops you from connecting, choose one of these. The environment variable is enough; no code change is needed.
+
+| What you want | Environment variable | Argument |
+| --- | --- | --- |
+| Check (default) | `ELABFTW_VERIFY_SSL=1`, or leave it out | `verify_ssl=True` |
+| Check against your internal CA (recommended) | `ELABFTW_VERIFY_SSL=/path/to/ca.pem` | `verify_ssl="/path/to/ca.pem"` |
+| Do not check (only on a network you trust) | `ELABFTW_VERIFY_SSL=0` | `verify_ssl=False` |
+
+The argument takes precedence over the environment variable. Each client keeps its own setting.
+Without the check, a warning is shown once per server.
 
 With `verify_ssl=False`, a warnings filter is registered so that urllib3's `InsecureRequestWarning` is not shown (limited to that category and to warnings raised by urllib3; the filter applies to the whole process).
 

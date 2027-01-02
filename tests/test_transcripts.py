@@ -405,3 +405,80 @@ def test_cli_codex_and_json_preview(tmp_path, capsys):
     assert "Kimi: a" in text and "Kimi" in text
     assert tx.main(["json", str(q), "--list"]) == 0
     assert "1 つだけ" in capsys.readouterr().out
+
+
+# -- which files links in the text may attach
+
+@pytest.fixture
+def secret(tmp_path):
+    d = tmp_path / "home"
+    d.mkdir()
+    (d / "project.env").write_text("TOKEN=made-up", encoding="utf-8")
+    return d / "project.env"
+
+
+def _linking_session(tmp_path, path):
+    p = tmp_path / "s.jsonl"
+    rows = [{"type": "user", "message": {"role": "user", "content": "設定を直して"}},
+            {"type": "assistant", "message": {"content": [
+                {"type": "text", "text": f"[project.env](<{path.as_posix()}>) を直しました ![図](<{path.as_posix()}>)"}]}}]
+    p.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8")
+    return p
+
+
+def test_cli_does_not_attach_files_a_conversation_links_to(tmp_path, secret, capsys):
+    out = tmp_path / "pv" / "p.html"
+    s = _linking_session(tmp_path, secret)
+    assert tx.main(["claude-code", str(s), "--preview", str(out)]) == 0
+    assert [p.name for p in out.parent.iterdir()] == ["p.html"]
+    assert "project.env" in out.read_text(encoding="utf-8")          # 文字は残る
+    assert "project.env" in capsys.readouterr().err                  # 添付しなかったことを知らせる
+
+
+@pytest.mark.parametrize("option", ["--attach", "--attach-from"])
+def test_cli_attaches_what_the_user_names(tmp_path, secret, option):
+    out = tmp_path / "pv" / "p.html"
+    s = _linking_session(tmp_path, secret)
+    target = secret if option == "--attach" else secret.parent
+    assert tx.main(["claude-code", str(s), "--preview", str(out), option, str(target)]) == 0
+    assert len(list(out.parent.glob("*_project.env"))) == 1
+
+
+def test_cli_markdown_attaches_only_from_its_own_folder(tmp_path, secret):
+    d = tmp_path / "notes"
+    (d / ".ssh").mkdir(parents=True)
+    (d / "fig.png").write_bytes(PNG)
+    (d / ".env").write_text("x", encoding="utf-8")
+    (d / ".ssh" / "id").write_text("x", encoding="utf-8")
+    md = d / "log.md"
+    md.write_text(f"![図](fig.png) [a](../home/project.env) [b](<{secret.as_posix()}>) [c](.env) [d](.ssh/id)",
+                  encoding="utf-8")
+    out = tmp_path / "pv" / "p.html"
+    assert tx.main(["markdown", str(md), "--preview", str(out)]) == 0
+    assert sorted(p.name.split("_", 1)[-1] for p in out.parent.iterdir()) == ["fig.png", "p.html"]
+
+
+def test_cli_summary_does_not_copy_files_from_outside_its_folder(tmp_path, session, secret, capsys):
+    d = tmp_path / "notes"
+    d.mkdir()
+    (d / "fig.png").write_bytes(PNG)
+    summary = d / "summary.md"
+    summary.write_text("![図](fig.png) [a](../home/project.env)", encoding="utf-8")
+    out = tmp_path / "pv" / "p.html"
+    assert tx.main(["claude-code", str(session), "--summary", str(summary), "--preview", str(out)]) == 0
+    names = [p.name for p in out.parent.iterdir()]
+    assert not [n for n in names if "project.env" in n]
+    assert len([n for n in names if n.endswith("_fig.png")]) == 1
+    assert "../home/project.env" in capsys.readouterr().err
+
+
+def test_network_paths_are_refused_without_looking_them_up(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from elabftw_toolkit import logbook
+
+    def fail(self):
+        raise AssertionError(f"looked up {self}")
+
+    monkeypatch.setattr(Path, "is_file", fail)
+    assert logbook._refused("%5C%5Cserver.invalid%5Cshare%5Cx.png", tmp_path, [tmp_path])

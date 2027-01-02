@@ -6,7 +6,7 @@
 
 | 呼び出し | 内容 |
 | --- | --- |
-| `elabftw_toolkit.client(team_name, host_url=None, api_key=None, *, key_file=None, verify_ssl=False, check=False)` | eLabFTW API client wrapper を作成する |
+| `elabftw_toolkit.client(team_name, host_url=None, api_key=None, *, key_file=None, verify_ssl=None, check=False)` | eLabFTW API client wrapper を作成する |
 | `elab.api_client` | 内部の `elabapi_python.ApiClient` を取得する property |
 | `elab.team_id` | client 作成時に指定した team の ID を取得する property |
 | `elab.check_connection()` | API 接続を確認する |

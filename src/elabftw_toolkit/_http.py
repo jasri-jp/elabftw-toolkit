@@ -4,7 +4,7 @@ Calling requests directly ignores the verify_ssl setting from client() and has n
 so it hangs if the server does not respond. These helpers use the following defaults
 (values passed by the caller take precedence).
 
-  verify  : verify_ssl given to client() (set by configure())
+  verify  : verify_ssl of the client whose api_client is passed (verified if none is passed)
   timeout : DEFAULT_TIMEOUT seconds
 
 GET requests only are retried up to GET_RETRIES times, with a pause in between, on
@@ -21,36 +21,60 @@ import requests
 DEFAULT_TIMEOUT = 60
 GET_RETRIES = 4
 RETRY_STATUS = {429, 500, 502, 503, 504}
-_verify: bool | str = True
+
+CERT_HINT = (
+    "The server certificate could not be verified, so nothing was sent. "
+    "If the server uses an internal CA or a self-signed certificate, set ELABFTW_VERIFY_SSL (or verify_ssl=) "
+    "to the path of its CA certificate (.pem). To connect without checking the certificate, "
+    "on a network you trust, set ELABFTW_VERIFY_SSL=0 (or verify_ssl=False)."
+)
 
 
-def configure(*, verify: bool | str | None = None, timeout: float | None = None) -> None:
-    """Set the defaults for SSL verification and timeout (called from client()).
-
-    verify is a bool or the path to a CA certificate.
-    """
-    global _verify, DEFAULT_TIMEOUT
-    if verify is not None:
-        _verify = verify
-    if timeout is not None:
-        DEFAULT_TIMEOUT = timeout
+def is_cert_error(exc: BaseException) -> bool:
+    """True if the connection failed because the server certificate could not be verified."""
+    return "CERTIFICATE_VERIFY_FAILED" in str(exc)
 
 
-def request(method: str, url: str, **kwargs) -> requests.Response:
-    """Send an HTTP request with the default verify and timeout.
+def cert_error(exc: BaseException) -> requests.exceptions.SSLError:
+    """The error to raise for a certificate failure, with what to do about it."""
+    return requests.exceptions.SSLError(f"{CERT_HINT} ({exc})")
 
-    GET requests only are retried up to GET_RETRIES times, with a pause in between, on transient failures.
+
+def verify_of(api_client) -> bool | str:
+    """The verify setting of one client: True, False, or the path of its CA certificate."""
+    if api_client is None:
+        return True
+    configuration = api_client.configuration
+    if not configuration.verify_ssl:
+        return False
+    return configuration.ssl_ca_cert or True
+
+
+def _send(method: str, url: str, **kwargs) -> requests.Response:
+    try:
+        return requests.request(method, url, **kwargs)
+    except requests.exceptions.SSLError as exc:
+        if is_cert_error(exc):
+            raise cert_error(exc) from exc
+        raise
+
+
+def request(method: str, url: str, *, api_client=None, **kwargs) -> requests.Response:
+    """Send an HTTP request with the verify setting of api_client and the default timeout.
+
+    GET requests only are retried up to GET_RETRIES times, with a pause in between, on transient failures
+    (a certificate that cannot be verified is not transient and is raised at once).
     """
     kwargs.setdefault("timeout", DEFAULT_TIMEOUT)
-    kwargs.setdefault("verify", _verify)
+    kwargs.setdefault("verify", verify_of(api_client))
     if method.upper() != "GET":
-        return requests.request(method, url, **kwargs)
+        return _send(method, url, **kwargs)
     for i in range(GET_RETRIES):
         last = i == GET_RETRIES - 1
         try:
-            response = requests.request(method, url, **kwargs)
-        except (requests.ConnectionError, requests.Timeout):
-            if last:
+            response = _send(method, url, **kwargs)
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            if last or is_cert_error(exc):
                 raise
         else:
             if response.status_code not in RETRY_STATUS or last:
@@ -109,7 +133,8 @@ def _check(response: requests.Response) -> None:
 
 def api_get(api_client, path: str, **params) -> Any:
     """Return the JSON of GET <host>/<path> (e.g. api_get(c, "/items/5"))."""
-    response = get(base_url(api_client) + "/" + path.lstrip("/"), headers=_headers(api_client), params=params or None)
+    response = get(base_url(api_client) + "/" + path.lstrip("/"), headers=_headers(api_client), params=params or None,
+                   api_client=api_client)
     _check(response)
     return response.json()
 
@@ -122,7 +147,8 @@ def api_patch(api_client, path: str, body: dict) -> Any:
     body = dict(body)
     if isinstance(body.get("metadata"), dict):
         body["metadata"] = json.dumps(body["metadata"], ensure_ascii=False)
-    response = patch(base_url(api_client) + "/" + path.lstrip("/"), headers=_headers(api_client), json=body)
+    response = patch(base_url(api_client) + "/" + path.lstrip("/"), headers=_headers(api_client), json=body,
+                     api_client=api_client)
     _check(response)
     return response.json() if response.content else None
 
@@ -133,7 +159,8 @@ def api_post(api_client, path: str, body: dict) -> Any:
     When creating something, eLabFTW returns no body and puts the new URL in the Location
     header, so without a body this returns {"location": ...} (None if there is no Location either).
     """
-    response = post(base_url(api_client) + "/" + path.lstrip("/"), headers=_headers(api_client), json=body)
+    response = post(base_url(api_client) + "/" + path.lstrip("/"), headers=_headers(api_client), json=body,
+                    api_client=api_client)
     _check(response)
     if response.content:
         try:

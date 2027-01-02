@@ -1076,8 +1076,15 @@ def _preview_page(block_html: str, out: Path, title: str) -> None:
         f"{block_html}</div></body></html>\n", encoding="utf-8")
 
 
-def _build_markdown(args, work: Path) -> tuple[str, str, Path, list[str]]:
-    """(markdown for the body, default title, base_dir, extra attachments)."""
+def _build_markdown(args, work: Path) -> tuple[str, str, Path, list[Path], list[str]]:
+    """(markdown for the body, default title, base_dir, folders it may attach from, references left out).
+
+    A conversation often links to files on this computer that were only talked about (settings, keys), so its
+    links are not attached: only the images saved in work are. --attach-from adds folders.
+    """
+    from .logbook import _refused
+
+    allowed = [Path(d) for d in args.attach_from]
     if args.source == "markdown":
         if args.file == "-":
             text = sys.stdin.read()
@@ -1088,7 +1095,7 @@ def _build_markdown(args, work: Path) -> tuple[str, str, Path, list[str]]:
             text = p.read_text(encoding="utf-8")
             base = p.parent.resolve()
             title = p.stem
-        return text, title, base, []
+        return text, title, base, [base, *allowed], []
 
     if args.source == "claude-code":
         path = find_claude_code_session(args.session, args.project or claude_code_project_dir())
@@ -1118,7 +1125,7 @@ def _build_markdown(args, work: Path) -> tuple[str, str, Path, list[str]]:
     names: list[str] = []
     full = to_markdown(tr, work, tools=args.tools, image_names=names)
     if not args.summary:
-        return full, title, work, []
+        return full, title, work, [work, *allowed], []
 
     # 要約を本文に、会話の全文は .md で添付（全文の図は本文の「会話に出てきた図」に出す）
     summary_path = Path(args.summary)
@@ -1131,12 +1138,20 @@ def _build_markdown(args, work: Path) -> tuple[str, str, Path, list[str]]:
         body += "\n#### 会話に出てきた図\n\n" + "\n\n".join(f"![図 {i + 1}]({n})" for i, n in enumerate(names)) + "\n"
     body += "\n会話の全文: [conversation.md](conversation.md)\n"
     # 要約が指す図などは要約のフォルダから探すので、work に写す
+    allowed.append(summary_path.parent)
+    skipped: list[str] = []
     for ref in re.findall(r"\]\(([^)\s]+)\)", summary):
-        src = (summary_path.parent / ref)
-        if not re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]+:", ref) and src.is_file() and not (work / ref).exists():
-            (work / ref).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src, work / ref)
-    return body, title, work, []
+        if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]+:", ref):
+            continue
+        if _refused(ref, summary_path.parent, allowed):
+            skipped.append(ref)
+            continue
+        src, dst = summary_path.parent / ref, work / ref
+        # ../ などで work の外になるものは写さない
+        if src.is_file() and work.resolve() in dst.resolve().parents and not dst.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+    return body, title, work, [work, *allowed], skipped
 
 
 def main(argv: list[str] | None = None, *, prog: str = "elabftw-log") -> int:
@@ -1153,6 +1168,8 @@ def main(argv: list[str] | None = None, *, prog: str = "elabftw-log") -> int:
         p.add_argument("--title", default=None, help="見出しに付ける題（既定: 会話の題）")
         p.add_argument("--summary", metavar="FILE", help="本文に載せる要約（Markdown）。会話の全文は .md で添付する")
         p.add_argument("--attach", nargs="*", default=[], metavar="FILE", help="一緒に添付するファイル")
+        p.add_argument("--attach-from", nargs="*", default=[], metavar="DIR",
+                       help="会話や Markdown の中のリンク・図のうち、このフォルダの中のファイルも添付する")
         p.add_argument("--author", default=None, help="書いた人（既定: 環境変数 ELABFTW_LOG_AUTHOR か ELABFTW_MCP_USER）")
         p.add_argument("--collapsed", action="store_true", help="閉じた状態で追記する")
         p.add_argument("--corrects", metavar="AT", help="訂正として追記する（前のログの日時。list_logs の at）")
@@ -1243,30 +1260,40 @@ def main(argv: list[str] | None = None, *, prog: str = "elabftw-log") -> int:
     if not (args.experiment or args.item or args.preview):
         ap.error("--experiment / --item で追記先を、または --preview で書き出し先を指定する")
 
+    for d in args.attach_from:
+        if not Path(d).is_dir():
+            ap.error(f"--attach-from のフォルダが無い: {d}")
+
     from .logbook import append_log, build_log
 
     author = args.author or os.environ.get("ELABFTW_LOG_AUTHOR") or os.environ.get("ELABFTW_MCP_USER") or ""
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         try:
-            md, default_title, base, _ = _build_markdown(args, work)
+            md, default_title, base, allowed, skipped = _build_markdown(args, work)
         except (LookupError, FileNotFoundError, json.JSONDecodeError) as ex:
             print(f"{prog}: {ex}", file=sys.stderr)
             return 1
         title = args.title if args.title is not None else default_title
         attachments = [str(Path(p).resolve()) for p in args.attach]
+        plan = build_log(md, title=title, attachments=attachments, base_dir=base, author=author,
+                         collapsed=args.collapsed, allowed_dirs=allowed)
+        skipped += [r for r in plan.skipped if r not in skipped]
+        if skipped:
+            print(f"{prog}: 文中のリンクのうち、次の {len(skipped)} 件は添付しません"
+                  "（要るものは --attach か --attach-from で指定する）:", file=sys.stderr)
+            for r in skipped:
+                print(f"  {r}", file=sys.stderr)
 
         if args.preview:
             out = Path(args.preview)
             out.parent.mkdir(parents=True, exist_ok=True)
-            plan = build_log(md, title=title, attachments=attachments, base_dir=base, author=author,
-                             collapsed=args.collapsed)
             urls = {}
             for src, name in plan.uploads.items():
                 shutil.copyfile(src, out.parent / name)
                 urls[name] = name
             block = build_log(md, title=title, attachments=attachments, base_dir=base, author=author,
-                              collapsed=args.collapsed, urls=urls, at=plan.at)
+                              collapsed=args.collapsed, urls=urls, at=plan.at, allowed_dirs=allowed)
             _preview_page(block.html, out, title)
             print(f"preview: {out}  ({len(md)} 文字、添付 {len(plan.uploads)} 件)")
             if not (args.experiment or args.item):
@@ -1291,7 +1318,7 @@ def main(argv: list[str] | None = None, *, prog: str = "elabftw-log") -> int:
         try:
             res = append_log(entry, md, title=title, attachments=attachments, base_dir=base, author=author,
                              collapsed=args.collapsed, corrects=args.corrects, dry_run=args.dry_run,
-                             record=record, comment=f"via {prog}")
+                             record=record, comment=f"via {prog}", allowed_dirs=allowed)
         except LookupError as ex:
             print(f"{prog}: {ex}", file=sys.stderr)
             return 1

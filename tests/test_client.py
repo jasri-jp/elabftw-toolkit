@@ -6,8 +6,12 @@ They do not connect to eLabFTW; the API is replaced with mocks.
 """
 from __future__ import annotations
 
+import ast
 import json
+import logging
+import ssl
 import sys
+from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -29,7 +33,7 @@ KEY = "secret-key-value"
 
 @pytest.fixture
 def no_env(monkeypatch):
-    for name in ("ELABFTW_HOST_URL", "ELABFTW_API_KEY", "ELABFTW_KEY_FILE"):
+    for name in ("ELABFTW_HOST_URL", "ELABFTW_API_KEY", "ELABFTW_KEY_FILE", "ELABFTW_VERIFY_SSL"):
         monkeypatch.delenv(name, raising=False)
     return monkeypatch
 
@@ -328,3 +332,78 @@ def test_update_structured_overwrite_replaces_old_keys():
         make_client().items.entry(1).metadata.update_structured({"keep": {"y": 2}})
     sent = json.loads(patch.call_args.kwargs["json"]["metadata"])
     assert sent["structured_metadata"] == {"old": 1, "keep": {"x": 1, "y": 2}}
+
+
+# -- Server certificate (verify_ssl)
+
+def _sent_verify(elab):
+    """The verify value a direct call uses, and the setting of the SDK's connection pool."""
+    with mock.patch.object(_http.requests, "request", return_value=_response(200, {})) as req:
+        elab.get("/items/1")
+    return req.call_args.kwargs["verify"], elab.api_client.rest_client.pool_manager.connection_pool_kw["cert_reqs"]
+
+
+def _client(**kw):
+    return elabftw_toolkit.client("team", "https://eln.example.org", api_key=KEY, **kw)
+
+
+def test_certificate_is_checked_by_default(no_env):
+    assert _sent_verify(_client()) == (True, ssl.CERT_REQUIRED)
+
+
+@pytest.mark.parametrize("value", ["0", "false", "No", " off "])
+def test_certificate_check_can_be_turned_off_from_env(no_env, value):
+    no_env.setenv("ELABFTW_VERIFY_SSL", value)
+    assert _sent_verify(_client()) == (False, ssl.CERT_NONE)
+    assert _sent_verify(_client(verify_ssl=True)) == (True, ssl.CERT_REQUIRED)   # 引数が優先
+
+
+def test_certificate_check_with_a_ca_file(no_env):
+    import certifi
+
+    no_env.setenv("ELABFTW_VERIFY_SSL", certifi.where())
+    elab = _client()
+    assert _sent_verify(elab) == (certifi.where(), ssl.CERT_REQUIRED)
+    assert elab.api_client.rest_client.pool_manager.connection_pool_kw["ca_certs"] == certifi.where()
+
+
+def test_verify_ssl_typo_is_an_error_not_unchecked(no_env):
+    no_env.setenv("ELABFTW_VERIFY_SSL", "flase")
+    with pytest.raises(FileNotFoundError, match="ELABFTW_VERIFY_SSL"):
+        _client()
+
+
+def test_each_client_keeps_its_own_certificate_setting(no_env):
+    checked, unchecked = _client(), _client(verify_ssl=False)
+    assert _sent_verify(unchecked)[0] is False
+    assert _sent_verify(checked) == (True, ssl.CERT_REQUIRED)
+
+
+def test_unchecked_certificate_warns_once_per_server(no_env, caplog):
+    client_module._warned_hosts.clear()
+    with caplog.at_level(logging.WARNING, logger="elabftw_toolkit"):
+        for _ in range(3):
+            _ = _client(verify_ssl=False).api_client
+    assert len(caplog.records) == 1
+    assert KEY not in caplog.text
+
+
+def test_certificate_error_says_what_to_do_and_is_not_retried(no_env):
+    error = requests.exceptions.SSLError("[SSL: CERTIFICATE_VERIFY_FAILED] self-signed certificate")
+    with mock.patch.object(_http.requests, "request", side_effect=error) as req, \
+            pytest.raises(requests.exceptions.SSLError, match="ELABFTW_VERIFY_SSL=0"):
+        _client().get("/items/1")
+    assert req.call_count == 1
+
+
+def test_every_direct_call_passes_its_api_client():
+    """Without api_client, a call would ignore the client's verify_ssl."""
+    missing = []
+    for path in Path(elabftw_toolkit.__file__).parent.glob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and isinstance(node.func.value, ast.Name) and node.func.value.id == "_http"
+                    and node.func.attr in ("request", "get", "post", "patch", "delete")
+                    and "api_client" not in [k.arg for k in node.keywords]):
+                missing.append(f"{path.name}:{node.lineno}")
+    assert missing == []

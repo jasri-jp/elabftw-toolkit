@@ -6,7 +6,7 @@ A table of the most common calls. See the individual pages for how to use them. 
 
 | Call | Description |
 | --- | --- |
-| `elabftw_toolkit.client(team_name, host_url=None, api_key=None, *, key_file=None, verify_ssl=False, check=False)` | Create an eLabFTW API client wrapper |
+| `elabftw_toolkit.client(team_name, host_url=None, api_key=None, *, key_file=None, verify_ssl=None, check=False)` | Create an eLabFTW API client wrapper |
 | `elab.api_client` | Property returning the underlying `elabapi_python.ApiClient` |
 | `elab.team_id` | Property returning the ID of the team specified when the client was created |
 | `elab.check_connection()` | Check the API connection |

@@ -169,6 +169,7 @@ def _get_resource_templates_raw(
 
     response = _http.get(
         url,
+        api_client=api_client,
         headers=headers,
         timeout=30,
     )

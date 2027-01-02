@@ -9,7 +9,7 @@ from pathlib import Path
 
 import elabapi_python
 from elabapi_python.rest import ApiException
-from urllib3.exceptions import InsecureRequestWarning
+from urllib3.exceptions import HTTPError, InsecureRequestWarning
 
 from . import _compat, _http, common
 
@@ -58,6 +58,7 @@ def _check_api_connection(api_client: elabapi_python.ApiClient) -> None:
 ENV_HOST_URL = "ELABFTW_HOST_URL"
 ENV_API_KEY = "ELABFTW_API_KEY"
 ENV_KEY_FILE = "ELABFTW_KEY_FILE"
+ENV_VERIFY_SSL = "ELABFTW_VERIFY_SSL"
 
 
 def _normalize_host_url(host_url: str) -> str:
@@ -93,6 +94,54 @@ def _resolve_api_key(api_key: str | None, key_file: str | os.PathLike | None) ->
         f"No api_key / key_file given, and neither {ENV_API_KEY} nor {ENV_KEY_FILE} is set"
         " (renamed from the former API_KEY)."
     )
+
+
+def _resolve_verify_ssl(verify_ssl: bool | str | os.PathLike | None) -> bool | str:
+    """Decide how to check the server certificate: the verify_ssl argument → ELABFTW_VERIFY_SSL → True.
+
+    Returns True (check), False (do not check), or the path of a CA certificate file to check against.
+    """
+    source = "verify_ssl"
+    if verify_ssl is None:
+        source = ENV_VERIFY_SSL
+        verify_ssl = os.environ.get(ENV_VERIFY_SSL, "").strip() or True
+    if isinstance(verify_ssl, (bool, int)):
+        return bool(verify_ssl)
+    word = str(verify_ssl).strip().lower()
+    if word in ("1", "true", "yes", "on"):
+        return True
+    if word in ("0", "false", "no", "off"):
+        return False
+    path = Path(verify_ssl).expanduser()
+    if not path.is_file():
+        raise FileNotFoundError(f"{source} must be 1, 0, or the path of a CA certificate file; no such file: {path}")
+    return str(path)
+
+
+_warned_hosts: set[str] = set()
+
+
+def _warn_unverified(host_url: str) -> None:
+    """Say once per server that its certificate is not checked."""
+    if host_url not in _warned_hosts:
+        _warned_hosts.add(host_url)
+        logger.warning("The certificate of %s is not checked (verify_ssl=False). Someone on the network path "
+                       "could read the API key; use this only on a network you trust.", host_url)
+
+
+def _explain_cert_errors(rest_client) -> None:
+    """Make calls through the SDK fail with the same certificate message as the direct calls."""
+    send = rest_client.request
+
+    def request(*args, **kwargs):
+        try:
+            return send(*args, **kwargs)
+        except (HTTPError, ApiException) as exc:
+            if _http.is_cert_error(exc):
+                raise _http.cert_error(exc) from exc
+            raise
+
+    rest_client.request = request
 
 
 # Listing (raw JSON)
@@ -1497,7 +1546,7 @@ class _ElabClient:
         api_key: str | None = None,
         *,
         key_file: str | os.PathLike | None = None,
-        verify_ssl: bool = False,
+        verify_ssl: bool | str | os.PathLike | None = None,
         debug: bool = False,
     ) -> None:
         if not team_name:
@@ -1514,7 +1563,7 @@ class _ElabClient:
         self.host_url = _normalize_host_url(resolved_host_url)
         self.api_key = resolved_api_key.strip()
         self.team_name = team_name.strip()
-        self.verify_ssl = verify_ssl
+        self.verify_ssl = _resolve_verify_ssl(verify_ssl)
         self.debug = debug
 
         self._api_client: elabapi_python.ApiClient | None = None
@@ -1545,7 +1594,8 @@ class _ElabClient:
     def _create_api_client(self) -> elabapi_python.ApiClient:
         """Create the eLabFTW ApiClient."""
         if not self.verify_ssl:
-            # With verify_ssl=False, hide urllib3's InsecureRequestWarning.
+            _warn_unverified(self.host_url)
+            # One line per server is enough, so hide urllib3's InsecureRequestWarning (shown on every call).
             # Warning filters apply to the whole process, so the filter is limited to this
             # category and source (urllib3). Other libraries and other warning types are unaffected.
             warnings.filterwarnings(
@@ -1564,10 +1614,12 @@ class _ElabClient:
         configuration.host = self.host_url
         configuration.api_key["api_key"] = self.api_key
         configuration.debug = self.debug
-        configuration.verify_ssl = self.verify_ssl
-        _http.configure(verify=self.verify_ssl)  # Use the same settings for direct calls that bypass the SDK
+        # The direct calls that bypass the SDK (_http) read the same two settings from this api_client
+        configuration.verify_ssl = bool(self.verify_ssl)
+        configuration.ssl_ca_cert = self.verify_ssl if isinstance(self.verify_ssl, str) else None
 
         api_client = elabapi_python.ApiClient(configuration)
+        _explain_cert_errors(api_client.rest_client)
 
         api_client.set_default_header(
             header_name="Authorization",
@@ -1699,7 +1751,7 @@ def client(
     api_key: str | None = None,
     *,
     key_file: str | os.PathLike | None = None,
-    verify_ssl: bool = False,
+    verify_ssl: bool | str | os.PathLike | None = None,
     debug: bool = False,
     check: bool = False,
 ) -> _ElabClient:
@@ -1711,6 +1763,9 @@ def client(
     host_url : argument → ELABFTW_HOST_URL environment variable. /api/v2 is appended if there is no path.
     api_key  : api_key argument → key_file argument (a text file containing only the key)
                → ELABFTW_API_KEY environment variable → ELABFTW_KEY_FILE environment variable.
+    verify_ssl : verify_ssl argument → ELABFTW_VERIFY_SSL environment variable → True.
+        True checks the server certificate, False does not (only on a network you trust), and the path of a
+        CA certificate file (.pem) checks against that CA.
     check : bool, optional
         If True, check the API connection and team_name.
     """

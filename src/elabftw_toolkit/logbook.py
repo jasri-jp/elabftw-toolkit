@@ -104,6 +104,31 @@ def _local_file(ref: str, base_dir: Path) -> Path | None:
     return p if p.is_file() else None
 
 
+def _inside(path: Path, dirs: Iterable[str | Path]) -> bool:
+    """True if path is in one of dirs (links and ".." followed) and not under a hidden name such as .env or .ssh."""
+    path = path.resolve()
+    for d in dirs:
+        try:
+            rest = path.relative_to(Path(d).resolve())
+        except ValueError:
+            continue
+        if not any(part.startswith(".") for part in rest.parts):
+            return True
+    return False
+
+
+def _refused(ref: str, base_dir: Path, allowed_dirs: Iterable[str | Path] | None) -> bool:
+    """True if ref points to a local file that must not be attached because it is not in allowed_dirs."""
+    if allowed_dirs is None or not ref or _URL.match(ref):
+        return False
+    p = Path(unquote(ref))
+    # \\server\share は、あるか調べるだけで相手のサーバーにつなぎに行くので、先に文字だけで断る
+    if str(p).startswith(("\\\\", "//")) and not any(str(p).lower().startswith(str(d).lower()) for d in allowed_dirs):
+        return True
+    found = _local_file(ref, base_dir)
+    return found is not None and not _inside(found, allowed_dirs)
+
+
 def _stamp(at: dt.datetime) -> str:
     return at.strftime("%Y%m%d-%H%M%S")
 
@@ -123,10 +148,12 @@ class LogBlock:
     at: dt.datetime
     uploads: dict[Path, str] = field(default_factory=dict)   # local path -> name in eLabFTW
     refs: dict[str, Path] = field(default_factory=dict)      # reference in the Markdown -> local path
+    skipped: list[str] = field(default_factory=list)         # references left out because of allowed_dirs
 
     def to_dict(self) -> dict[str, Any]:
-        return {"title": self.title, "at": self.at.isoformat(timespec="seconds"),
-                "uploads": {str(k): v for k, v in self.uploads.items()}, "html_length": len(self.html)}
+        out = {"title": self.title, "at": self.at.isoformat(timespec="seconds"),
+               "uploads": {str(k): v for k, v in self.uploads.items()}, "html_length": len(self.html)}
+        return {**out, "skipped": list(self.skipped)} if self.skipped else out
 
 
 def build_log(
@@ -142,6 +169,7 @@ def build_log(
     max_height: int | None = 600,
     collapsed: bool = False,
     corrects: dict[str, Any] | None = None,
+    allowed_dirs: Iterable[str | Path] | None = None,
 ) -> LogBlock:
     """Build the block to append (nothing is uploaded or written).
 
@@ -150,7 +178,11 @@ def build_log(
     max_height (px) makes the whole log scroll inside its own box; None lets it grow with its content.
     corrects is the earlier log this one corrects (an item of list_logs / parse_logs): the block is
     headed 訂正 and names that log; the earlier log itself is left as it is.
+    allowed_dirs limits the files the Markdown itself can attach to those in these folders (hidden names such
+    as .env never); the others stay as text and are listed in skipped. Use it for text you did not write, such
+    as a conversation. None (default) attaches every local file the Markdown points to. attachments is not limited.
     """
+    allowed_dirs = None if allowed_dirs is None else list(allowed_dirs)
     if corrects is not None and label == DEFAULT_LABEL:
         label = CORRECTION_LABEL
     at = (at or dt.datetime.now().astimezone()).replace(microsecond=0)
@@ -181,6 +213,14 @@ def build_log(
     for tag, attr in (("a", "href"), ("img", "src")):
         for el in soup.find_all(tag):
             ref = el.get(attr, "")
+            if _refused(ref, base, allowed_dirs):
+                if ref not in block.skipped:
+                    block.skipped.append(ref)
+                if tag == "a":
+                    el.unwrap()
+                else:
+                    el.replace_with(f"[画像: {el.get('alt') or ''}（添付していない）]")
+                continue
             p = _local_file(ref, base)
             if p is None:
                 # この PC の外では開けないリンク（無いファイル、file.py:12 など）は文字だけ残す
@@ -364,6 +404,7 @@ def append_log(
     record=None,
     at: dt.datetime | None = None,
     corrects: str | None = None,
+    allowed_dirs: Iterable[str | Path] | None = None,
 ) -> dict[str, Any]:
     """Append a log to the end of an entry body (entry: elab.experiments.entry(id) or elab.items.entry(id)).
 
@@ -372,8 +413,11 @@ def append_log(
     appended and the planned uploads. record (ChangeRecord / reason) adds a comment to the entry.
     corrects (the at of an earlier log, see list_logs) appends a correction of that log; earlier logs
     are never changed.
+    allowed_dirs limits which files the Markdown itself can attach (see build_log): give it when the text
+    was not written by you, e.g. a conversation.
     """
     attachments = list(attachments)
+    allowed_dirs = None if allowed_dirs is None else list(allowed_dirs)
     raw = entry.raw()
     as_md = _is_markdown(raw)
     before = raw.get("body") or ""
@@ -385,7 +429,7 @@ def append_log(
     while at.isoformat(timespec="seconds") in taken:
         at += dt.timedelta(seconds=1)
     kw = dict(title=title, attachments=attachments, base_dir=base_dir, label=label, author=author,
-              max_height=max_height, collapsed=collapsed, at=at, corrects=target)
+              max_height=max_height, collapsed=collapsed, at=at, corrects=target, allowed_dirs=allowed_dirs)
     block = build_log(markdown, **kw)
     label = CORRECTION_LABEL if target is not None and label == DEFAULT_LABEL else label
     done = {"corrects": target["at"]} if target is not None else {}
