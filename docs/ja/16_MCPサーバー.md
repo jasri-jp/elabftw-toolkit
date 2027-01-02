@@ -290,7 +290,8 @@ mcp = build_server(
     client=lambda: client("My Team", key_file="~/.elab_key.txt", check=False),
     instructions="原料（items「原料」）→ 測定（experiments「測定」）。登録が済んだら status を「完了」にする。",
     on_write=lambda kind, entry_id: print("changed", kind, entry_id),   # 検索用のキャッシュを直すなど
-    protected_tags=["公開"],   # 人が判断して付けるタグ。add_tags / create_entry では付けられない（下見でも断る）
+    protected_tags=["公開"],   # 人が判断して付けるタグ。add_tags / create_entry では付けられない（下見でも断る。
+                               # 全角・大文字小文字・空白など、eLabFTW で同じタグになる書き方も断る）
     # read_only を渡さなければ ELABFTW_ALLOW_WRITE=1 のときだけ書ける。upload_dirs=[…] / schema_dirs=[…] で
     # 読んでよいフォルダを決めることもできる（渡さなければ ELABFTW_UPLOAD_DIR / ELABFTW_SCHEMA_DIR）
 )

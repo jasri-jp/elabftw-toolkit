@@ -363,15 +363,37 @@ def build_server(
                    of ELABFTW_SCHEMA and ELABFTW_SM_SCHEMA).
     on_write     – called as on_write(kind, entry_id) after each write (e.g. to refresh a search cache).
                    Add site-specific tools to the returned server with @server.tool().
-    protected_tags – tags that only people may set (e.g. a publication flag); add_tags / create_entry refuse them.
+    protected_tags – tags that only people may set (e.g. a publication flag); add_tags / create_entry refuse them,
+                   also when written in another way that eLabFTW takes for the same tag (case, width, spaces, ...).
     """
+    from elabftw_toolkit.tags import _tag_key
+
     make_client = client or _default_client
-    protected = set(protected_tags)
+    protected = {_tag_key(t): t for t in ([protected_tags] if isinstance(protected_tags, str) else protected_tags)}
+    protected.pop("", None)
+
+    def protected_in(tags) -> set[str]:
+        """The protected tags that tags contains, in any way of writing them."""
+        return {protected[k] for k in map(_tag_key, tags or ()) if k in protected}
 
     def check_tags(tags) -> None:
-        bad = sorted(protected.intersection(tags or ()))
+        bad = sorted(protected_in(tags))
         if bad:
             raise PermissionError(f"These tags can only be set by a person, not through MCP: {', '.join(bad)}")
+
+    def protected_on(kind: str, entry_id: int) -> set[str]:
+        return protected_in(_tags(elab().entry(_norm(kind), entry_id).raw())) if protected else set()
+
+    def confirm_not_set(kind: str, entry_id: int, before: set[str] = frozenset()) -> None:
+        """Read the entry back after adding tags: what counts is how eLabFTW stored them."""
+        try:
+            new = sorted(protected_on(kind, entry_id) - before)
+        except Exception as exc:
+            raise RuntimeError(f"The tags were written to {_norm(kind)}/{entry_id}, but they could not be read back "
+                               f"to check them: {exc}") from exc
+        if new:
+            raise RuntimeError(f"The tags were written, but {_norm(kind)}/{entry_id} now has a tag that only a person "
+                               f"may set: {', '.join(new)}. Tell the user now, so that a person can remove it in eLabFTW.")
 
     def wrote(kind: str, entry_id: int) -> None:
         if on_write is not None:
@@ -765,6 +787,8 @@ def build_server(
             return _j({"dry_run": True, "changes": plan.to_records(), "summary": str(plan)})
         new_id = ns.init(record=record(reason), **kwargs)
         wrote(kind, new_id)
+        if tags:
+            confirm_not_set(kind, new_id)
         base = e.host_url.removesuffix("/api/v2")
         page = "experiments" if kind == "experiments" else "database"
         return _j({"id": new_id, "url": f"{base}/{page}.php?mode=view&id={new_id}"})
@@ -790,9 +814,15 @@ def build_server(
                  dry_run: bool = False, reason: str | None = None) -> str:
         """Add tags (tags that do not exist yet are created)."""
         check_tags(tags)
-        return write(kind, entry_id,
-                     lambda ent, **kw: ent.tags.add(tags, require_existing=False, **kw),
-                     dry_run=dry_run, reason=reason, unlock=unlock, done={"added": tags})
+        if not dry_run:
+            guard_write()
+        before = set() if dry_run else protected_on(kind, entry_id)
+        out = write(kind, entry_id,
+                    lambda ent, **kw: ent.tags.add(tags, require_existing=False, **kw),
+                    dry_run=dry_run, reason=reason, unlock=unlock, done={"added": tags})
+        if not dry_run:
+            confirm_not_set(kind, entry_id, before)
+        return out
 
     @tool(write=True, destructive=True)
     def update_status(kind: str, entry_id: int, status_title: str, unlock: bool = False,

@@ -291,7 +291,8 @@ mcp = build_server(
     client=lambda: client("My Team", key_file="~/.elab_key.txt", check=False),
     instructions="Raw materials (items 'Raw') → measurements (experiments 'Measurement'). Set status 'Done' when registered.",
     on_write=lambda kind, entry_id: print("changed", kind, entry_id),   # e.g. refresh a search cache
-    protected_tags=["Public"],   # tags only people decide on; add_tags / create_entry refuse them (even in dry runs)
+    protected_tags=["Public"],   # tags only people decide on; add_tags / create_entry refuse them (even in dry runs,
+                                 # and however they are written: case, width, spaces, ...)
     # without read_only=..., writing needs ELABFTW_ALLOW_WRITE=1. upload_dirs=[...] / schema_dirs=[...] set the
     # folders local files may come from (default: ELABFTW_UPLOAD_DIR / ELABFTW_SCHEMA_DIR)
 )

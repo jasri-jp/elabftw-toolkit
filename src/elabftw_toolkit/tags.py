@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from collections.abc import Iterable
 from typing import Literal
 
@@ -60,6 +62,30 @@ def _normalize_tags(
         return None
 
     return list(dict.fromkeys(normalized_tags))
+
+
+_LATIN_VARIANT = re.compile(r"LATIN (?:SMALL|CAPITAL) LETTER ([A-Z]) WITH ")
+_KANA = {c: c - 0x60 for c in range(0x30A1, 0x30F7)}                       # カタカナ → ひらがな
+_SMALL_KANA = str.maketrans("ぁぃぅぇぉっゃゅょゎゕゖ", "あいうえおつやゆよわかけ")
+
+
+def _tag_key(tag: str) -> str:
+    """A form of the tag for asking "would eLabFTW take these for the same tag?".
+
+    eLabFTW drops "\\", turns "|" into a space and trims, and its database compares tags without regard to
+    case, width, accents, kana type and invisible characters, so a tag written differently can end up as an
+    existing one. Spaces are ignored too. This errs on the side of calling two tags the same.
+    """
+    text = str(tag).replace("\\", "").replace("|", " ")
+    text = unicodedata.normalize("NFKD", unicodedata.normalize("NFKD", text).casefold())
+    out = []
+    for ch in text:
+        category = unicodedata.category(ch)
+        if category in ("Mn", "Me") or category[0] in "CZ" or ch.isspace():
+            continue
+        variant = _LATIN_VARIANT.match(unicodedata.name(ch, ""))
+        out.append(variant[1].lower() if variant else ch)
+    return "".join(out).translate(_KANA).translate(_SMALL_KANA)
 
 
 def _validate_allowed_tags(

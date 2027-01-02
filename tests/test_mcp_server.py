@@ -86,6 +86,47 @@ def test_protected_tags_are_refused_even_in_dry_run(fake):
     assert [w[0] for w in eln.writes] == ["tags"]
 
 
+@pytest.mark.parametrize("tag", [
+    "X公開 ", "\u3000X公開", "\nX公開", "X\\公開", "|X公開", "X|公開", "x公開", "Ｘ公開", "X\u200b公開", "X\u00ad公開",
+    "X\u0301公開", "Ẋ公開", "X 公開", "\U0001d54f公開", "X公開\ufe00",
+])
+def test_protected_tags_are_refused_however_they_are_written(fake, tag):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料"))
+    srv = build_server(client=lambda: elab, read_only=False, protected_tags=["X公開"])
+    for args in ({"dry_run": True}, {}):
+        with pytest.raises(Exception, match="only be set by a person"):
+            call(srv, "add_tags", kind="items", entry_id=5, tags=["Zn", tag], **args)
+        with pytest.raises(Exception, match="only be set by a person"):
+            call(srv, "create_entry", kind="items", category_title="原料", title="x", tags=[tag], **args)
+    assert eln.writes == []
+
+
+def test_tags_that_only_resemble_a_protected_tag_are_allowed(fake):
+    elab, eln = fake
+    eln.add("items", make_entry(5, "ZnO", "原料", tags="X公開"))      # 人が付けたもの
+    srv = build_server(client=lambda: elab, read_only=False, protected_tags="X公開")
+    tags = ["X非公開", "公開", "XY公開", "X公開済"]
+    assert call(srv, "add_tags", kind="items", entry_id=5, tags=tags)["added"] == tags
+
+
+def test_a_protected_tag_that_appears_after_writing_is_reported(fake):
+    """A way of writing the tag that the check does not know, but the server takes for the protected tag."""
+    elab, eln = fake
+    entry = eln.add("items", make_entry(5, "ZnO", "原料"))
+    srv = build_server(client=lambda: elab, read_only=False, protected_tags=["X公開"])
+    elab.tags.add_to_item.side_effect = lambda *a, **k: entry.update(tags="X公開")
+    with pytest.raises(Exception, match="only a person may set: X公開"):
+        call(srv, "add_tags", kind="items", entry_id=5, tags=["unknown spelling"])
+
+
+def test_tag_key_treats_kana_and_accents_like_the_database():
+    from elabftw_toolkit.tags import _tag_key
+
+    for a, b in (("カッコ", "かつこ"), ("ｶﾞｽ", "かす"), ("Café", "CAFE"), ("Øre", "ore"), ("①", "1")):
+        assert _tag_key(a) == _tag_key(b)
+    assert _tag_key("Fe") != _tag_key("Fe2O3")
+
 def test_unlock_restores_lock(server):
     srv, eln = server
     eln.entries[("items", 5)]["locked"] = 1
