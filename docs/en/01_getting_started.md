@@ -32,7 +32,7 @@ python -m pip install "elabftw-toolkit[mcp]"     # also for the MCP server (chap
 python -m pip install "elabftw-toolkit[benten]"  # also for BENTEN metadata (YAML, Excel)
 ```
 
-To pin a version, write `elabftw-toolkit==0.2.0`.
+To pin a version, write `elabftw-toolkit==0.2.1`.
 
 ### From source (for development)
 
